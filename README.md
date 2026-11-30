@@ -25,3 +25,4 @@ Re-run `xcodegen generate` whenever you add or remove files or edit `project.yml
 - The bundle ID prefix is `com.jsaraco`. Change it in `project.yml` before shipping.
 - Notification actions: on iOS, long-press (or pull down) the notification to see Skip study.
   On macOS, hover the banner and use Options.
+# lsat-study-agent
