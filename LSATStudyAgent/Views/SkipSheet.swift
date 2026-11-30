@@ -1,5 +1,10 @@
 import SwiftUI
 
+struct SkipRequest: Identifiable {
+    let id: UUID
+    let title: String
+}
+
 struct SkipSheet: View {
     let title: String
     var onConfirm: (String) -> Void

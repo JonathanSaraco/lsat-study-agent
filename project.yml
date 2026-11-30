@@ -1,6 +1,6 @@
 name: LSATStudyAgent
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.jsaraco
   deploymentTarget:
     iOS: "17.0"
     macOS: "14.0"
@@ -16,7 +16,7 @@ targets:
     sources: [LSATStudyAgent]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.LSATStudyAgent
+        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgent
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -35,7 +35,7 @@ targets:
       - target: LSATStudyAgent
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.LSATStudyAgentTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgentTests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   LSATStudyAgent:

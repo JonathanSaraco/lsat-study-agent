@@ -18,40 +18,65 @@ struct SettingsView: View {
         return (0..<7).map { (first + $0) % 7 + 1 }
     }
 
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
     var body: some View {
         Form {
             Section {
-                DatePicker("Study time", selection: timeBinding, displayedComponents: .hourAndMinute)
-                Stepper("Session length: \(sessionMinutes) min", value: $sessionMinutes, in: 15...180, step: 15)
+                DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
+                    Label("Study time", systemImage: "clock")
+                }
+                Stepper(value: $sessionMinutes, in: 15...180, step: 15) {
+                    Label("Session length: \(sessionMinutes) min", systemImage: "hourglass")
+                }
+            } header: {
+                Text("Schedule")
+            }
+
+            Section {
                 ForEach(orderedWeekdays, id: \.self) { weekday in
                     Toggle(Calendar.current.weekdaySymbols[weekday - 1], isOn: dayBinding(weekday))
                 }
-                Button("Rebuild schedule with these settings") {
+                Button {
                     ScheduleEngine.rebuild(context: context)
                     showRebuilt = true
+                } label: {
+                    Label("Rebuild schedule with these settings", systemImage: "arrow.clockwise")
                 }
                 .disabled(daysMask == 0)
             } header: {
-                Text("Schedule")
+                Text("Study days")
             } footer: {
                 Text(daysMask == 0 ? "Choose at least one study day."
                                    : "Time, length and days apply the next time the schedule is rebuilt.")
             }
 
             Section {
-                Toggle("Study reminders", isOn: $notificationsEnabled)
-                Picker("Remind me", selection: $leadMinutes) {
+                Toggle(isOn: $notificationsEnabled) {
+                    Label("Study reminders", systemImage: "bell.badge")
+                }
+                Picker(selection: $leadMinutes) {
                     Text("At start time").tag(0)
                     ForEach([5, 10, 15, 30, 60], id: \.self) { Text("\($0) min before").tag($0) }
+                } label: {
+                    Label("Remind me", systemImage: "alarm")
                 }
                 .disabled(!notificationsEnabled)
-                Button("Send a test notification") {
+                Button {
                     Task { await NotificationManager.shared.sendTest(context: context) }
+                } label: {
+                    Label("Send a test notification", systemImage: "paperplane")
                 }
             } header: {
                 Text("Notifications")
             } footer: {
                 Text("Each reminder has a Skip study action where you enter a reason. The test uses your next planned session, so skipping it really skips that session.")
+            }
+
+            Section("About") {
+                LabeledContent("Version", value: version)
             }
         }
         .formStyle(.grouped)
