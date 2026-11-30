@@ -1,5 +1,5 @@
 import Testing
-@testable import MyApp
+@testable import LSATStudyAgent
 
 struct TaskStoreTests {
     @Test func addTrimsAndAppends() {

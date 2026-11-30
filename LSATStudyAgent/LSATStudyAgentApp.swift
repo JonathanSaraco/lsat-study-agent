@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MyAppApp: App {
+struct LSATStudyAgentApp: App {
     @State private var store = TaskStore()
 
     var body: some Scene {
