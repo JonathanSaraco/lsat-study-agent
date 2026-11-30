@@ -1,38 +1,26 @@
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
-    @Environment(TaskStore.self) private var store
-    @State private var newTask = ""
-
     var body: some View {
-        NavigationStack {
-            List {
-                ForEach(store.tasks, id: \.self) { task in
-                    Text(task)
-                }
-                .onDelete(perform: store.remove)
+        #if os(iOS)
+        TabView {
+            CalendarView()
+                .tabItem { Label("Schedule", systemImage: "calendar") }
+            NavigationStack {
+                SettingsView()
+                    .navigationTitle("Settings")
             }
-            .navigationTitle("Tasks")
-            .safeAreaInset(edge: .bottom) {
-                HStack {
-                    TextField("New task", text: $newTask)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit(addTask)
-                    Button("Add", action: addTask)
-                }
-                .padding()
-                .background(.bar)
-            }
+            .tabItem { Label("Settings", systemImage: "gearshape") }
         }
-    }
-
-    private func addTask() {
-        store.add(newTask)
-        newTask = ""
+        #else
+        CalendarView()
+            .frame(minWidth: 480, minHeight: 640)
+        #endif
     }
 }
 
 #Preview {
     ContentView()
-        .environment(TaskStore())
+        .modelContainer(for: StudySession.self, inMemory: true)
 }

@@ -1,15 +1,24 @@
 # LSATStudyAgent
 
-SwiftUI multiplatform app (iOS 17+ / macOS 14+).
+SwiftUI multiplatform app (iOS 17+ / macOS 14+) for planning LSAT study.
+
+## Features
+- Month calendar with a daily study schedule (topic, time, length)
+- Settings: study time, session length, study days, reminder lead time
+- Local notifications for each session with a **Skip study** action (type a reason)
+- Skipping shuffles the remaining schedule and keeps the skipped topic in rotation
+- Manual "Shuffle upcoming" and "Rebuild schedule" from the calendar toolbar
 
 ## Setup
 1. `brew install xcodegen`
-2. `xcodegen generate` (creates `LSATStudyAgent.xcodeproj` from `project.yml`)
+2. `xcodegen generate`
 3. `open LSATStudyAgent.xcodeproj`
-4. In Xcode: select the LSATStudyAgent target > Signing & Capabilities > pick your Team.
-5. Choose an iPhone simulator or "My Mac" and press Cmd+R.
+4. Select the target > Signing & Capabilities > pick your Team (a free Apple ID works).
+5. Run on an iPhone simulator or "My Mac" (Cmd+R).
 
-Re-run `xcodegen generate` whenever you add/remove files or change `project.yml`.
+Re-run `xcodegen generate` whenever you add or remove files or edit `project.yml`.
 
-## Bundle ID
-The bundle ID prefix is `com.example`. Change it in `project.yml` (and regenerate) before shipping.
+## Notes
+- The bundle ID prefix is `com.example`. Change it in `project.yml` before shipping.
+- Notification actions: on iOS, long-press (or pull down) the notification to see Skip study.
+  On macOS, hover the banner and use Options.

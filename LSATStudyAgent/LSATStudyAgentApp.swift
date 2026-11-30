@@ -2,20 +2,22 @@ import SwiftUI
 
 @main
 struct LSATStudyAgentApp: App {
-    @State private var store = TaskStore()
+    init() {
+        NotificationManager.shared.configure()
+    }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environment(store)
-                #if os(macOS)
-                .frame(minWidth: 400, minHeight: 500)
-                #endif
         }
+        .modelContainer(Persistence.container)
+
         #if os(macOS)
         Settings {
             SettingsView()
+                .frame(width: 480, height: 560)
         }
+        .modelContainer(Persistence.container)
         #endif
     }
 }
