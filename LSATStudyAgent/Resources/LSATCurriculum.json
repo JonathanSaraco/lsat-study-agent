@@ -1,0 +1,856 @@
+{
+  "version": 1,
+  "lastReviewed": "2026-12-23",
+  "disclaimer": "Test structure is taken from LSAC announcements as of December 2026. Question-type frequencies are approximate ranges from test-prep analyses of recent PrepTests, not LSAC figures. Always confirm dates, format and school policies on lsac.org and each school's admissions page.",
+  "sources": [
+    { "id": "lsac", "name": "LSAC (lsac.org)", "kind": "Official", "url": "https://www.lsac.org/lsat", "note": "Format, dates, registration, accommodations, score policies." },
+    { "id": "lawhub", "name": "LSAC LawHub", "kind": "Official", "url": "https://www.lawhub.org", "note": "Official PrepTests in the real test interface. The only source of real questions. New-format practice tests are expected in February 2027." },
+    { "id": "trainer", "name": "The LSAT Trainer (Mike Kim)", "kind": "Book", "note": "Best single self-study book for building reasoning habits; strong on argument structure and RC." },
+    { "id": "lrbible", "name": "PowerScore LSAT Logical Reasoning Bible", "kind": "Book", "note": "Exhaustive question-type taxonomy and conditional reasoning." },
+    { "id": "rcbible", "name": "PowerScore LSAT Reading Comprehension Bible", "kind": "Book", "note": "VIEWSTAMP passage-tracking method; passage types and question types." },
+    { "id": "manhattan", "name": "Manhattan Prep LSAT Strategy Guides (LR and RC)", "kind": "Book", "note": "Clear core/assumption framing for LR; strong RC structure work." },
+    { "id": "loophole", "name": "The Loophole in LSAT Logical Reasoning (Ellen Cassidy)", "kind": "Book", "note": "Short, practical approach to LR; good for anticipating answers." },
+    { "id": "7sage", "name": "7Sage", "kind": "Course", "note": "Video explanations for every PrepTest question, analytics, and the blind review method." },
+    { "id": "lsatlab", "name": "LSAT Lab", "kind": "Course", "note": "Adaptive drilling and question-type analytics." },
+    { "id": "demon", "name": "LSAT Demon / Thinking LSAT podcast", "kind": "Course", "note": "Plain-language, argument-first approach; good mindset and admissions content." },
+    { "id": "blueprint", "name": "Blueprint LSAT", "kind": "Course", "note": "Structured video curriculum and flaw catalog." }
+  ],
+  "formats": [
+    {
+      "id": "four-section",
+      "name": "Four-section LSAT (current)",
+      "validFrom": "2024-08-01",
+      "validThrough": "2027-07-31",
+      "summary": "Used through the June 2027 administration. Analytical Reasoning (Logic Games) was removed in August 2024.",
+      "sections": [
+        { "name": "Logical Reasoning", "minutes": 35, "questions": "24-26", "scored": true },
+        { "name": "Logical Reasoning", "minutes": 35, "questions": "24-26", "scored": true },
+        { "name": "Reading Comprehension", "minutes": 35, "questions": "26-28 (4 passages)", "scored": true },
+        { "name": "Unscored variable section (LR or RC)", "minutes": 35, "questions": "24-28", "scored": false }
+      ],
+      "breaks": "One 10-minute intermission after the second section.",
+      "totalMinutes": 150,
+      "notes": [
+        "Section order varies, and you cannot tell which section is the unscored one, so treat every section as scored.",
+        "About 50 scored LR questions and 26-28 scored RC questions."
+      ]
+    },
+    {
+      "id": "three-section",
+      "name": "Three-section LSAT (August 2027 onward)",
+      "validFrom": "2027-08-01",
+      "validThrough": null,
+      "summary": "Announced by LSAC on October 26, 2026. The separate unscored section is replaced by unscored questions embedded in each section (\"embedded pretesting\").",
+      "sections": [
+        { "name": "Reading Comprehension", "minutes": 52, "questions": "40 (6 passages; 27 scored from 4 passages)", "scored": true },
+        { "name": "Logical Reasoning", "minutes": 45, "questions": "32 (25 scored)", "scored": true },
+        { "name": "Logical Reasoning", "minutes": 45, "questions": "32 (25 scored)", "scored": true }
+      ],
+      "breaks": "Two 10-minute intermissions, after sections one and two.",
+      "totalMinutes": 162,
+      "notes": [
+        "Fixed order for everyone: Reading Comprehension first, then two Logical Reasoning sections. There is no warm-up section.",
+        "Scored content is unchanged: 27 RC and 50 LR questions, and the same 120-180 scale. Pacing is about the same: roughly 78 seconds per RC question and 84 seconds per LR question.",
+        "You cannot tell which questions or passages are unscored. A brutal passage may not count, so never let one question or passage wreck the rest of the section.",
+        "Longer sections (45-52 minutes) reward stamina. Practise full-length sections, not just 35-minute ones.",
+        "The waiver of the unscored section and the extra intermission accommodation no longer apply; extra-time accommodations continue."
+      ]
+    }
+  ],
+  "scoring": [
+    "Scaled score 120-180 from the number of scored questions answered correctly. There is no penalty for wrong answers, so never leave a question blank.",
+    "LSAT Argumentative Writing is unscored but must be completed before you can see your score, and schools receive it.",
+    "Your score report shows results from the past five years plus any cancellations."
+  ],
+  "writing": {
+    "name": "LSAT Argumentative Writing",
+    "summary": "50 minutes taken separately, online at home with a webcam. It opens eight days before each LSAT administration. 15 minutes of guided prewriting analysis (you can move on after 5 minutes), then 35 minutes to write an argumentative essay taking a position on a debatable issue and engaging with the provided perspectives."
+  },
+  "canada": [
+    "Canada uses the same LSAT as the US. It is administered by LSAC, and scores go to Canadian schools through LSAC.",
+    "LSAC moved almost all test takers to in-person test centres after the June 2026 administration. Remote testing is limited to exceptions, such as some disability accommodations or living more than 180 miles or three hours' drive from a centre. Remote testers can test only on the Friday of the testing window.",
+    "Quebec: because of Bill 96, LSAC is not offering in-person LSAT administration in Quebec. Quebec residents should check LSAC's remote-testing exception or plan to travel to a centre in Ontario or New Brunswick.",
+    "Most common-law schools outside Quebec require the LSAT. French-language programs, such as uOttawa's French common law and civil law programs, generally do not. McGill's BCL/JD does not require it but considers it if submitted.",
+    "Score policies vary. Some schools use your highest score (for example Toronto Metropolitan University), and others use your average (for example McGill and the University of Alberta, as of the 2027 cycle). If your target schools average, make your first attempt count.",
+    "Ontario applications go through OLSAS, with a typical November 1 deadline for fall entry. Many schools accept LSATs up to the January or February before entry. Check each school's last acceptable test date.",
+    "If you test in or after August 2027 you will write the three-section format. Tests up to June 2027 are four sections."
+  ],
+  "testDates": [
+    { "date": "2027-01-13", "label": "January 2027", "note": "Jan 13-16. Registration closed Dec 1, 2026." },
+    { "date": "2027-02-12", "label": "February 2027", "note": "Feb 12-13. Registration deadline Dec 29, 2026." },
+    { "date": "2027-04-14", "label": "April 2027", "note": "Approximate date. Confirm on lsac.org." },
+    { "date": "2027-06-09", "label": "June 2027", "note": "Jun 9-12. Last four-section administration." },
+    { "date": "2027-08-11", "label": "August 2027", "note": "Approximate date. First three-section administration. Confirm on lsac.org." },
+    { "date": "2027-09-15", "label": "September 2027", "note": "Approximate date. Confirm on lsac.org." },
+    { "date": "2027-10-13", "label": "October 2027", "note": "Approximate date. Confirm on lsac.org." },
+    { "date": "2027-11-10", "label": "November 2027", "note": "Approximate date. Confirm on lsac.org." }
+  ],
+  "sections": [
+    {
+      "id": "lr",
+      "name": "Logical Reasoning",
+      "shortName": "LR",
+      "symbol": "brain.head.profile",
+      "examWeight": 0.65,
+      "summary": "Two scored sections and about 50 of the 77 scored questions, so roughly two-thirds of your score. Each question gives a short argument or set of facts and asks you to analyse it: find the assumption, spot the flaw, strengthen or weaken it, describe its structure, or draw an inference.",
+      "units": [
+        {
+          "id": "lr-foundations",
+          "name": "Foundations of argument",
+          "summary": "The reading and logic skills every LR question depends on.",
+          "modules": [
+            {
+              "id": "lr.anatomy",
+              "title": "Anatomy of an LR question",
+              "summary": "How a stimulus, question stem and five answer choices fit together, and why reading the stem first changes how you read.",
+              "tier": "core", "minutes": 45, "weight": 5,
+              "concepts": ["Stimulus, stem, answer choices", "Arguments vs. fact sets", "Question families: assumption, structure, inference", "The one right answer is defensible; four are wrong for a reason"],
+              "strategies": ["Read the stem first to know your job.", "Decide whether the stimulus is an argument or just facts.", "Predict an answer before reading the choices when you can."],
+              "traps": ["Reading the choices before understanding the stimulus.", "Picking an answer that is true in real life but not supported."],
+              "drill": "Sort 20 stems by family without solving them, then do 10 easy questions untimed, writing the conclusion for each.",
+              "sources": ["trainer", "lrbible", "loophole"]
+            },
+            {
+              "id": "lr.argument-parts",
+              "title": "Conclusions, premises and argument structure",
+              "summary": "Find the main conclusion, the support, intermediate conclusions, background and opposing views.",
+              "tier": "core", "minutes": 60, "weight": 5,
+              "concepts": ["Main vs. intermediate conclusion", "Premise and conclusion indicators (thus, because, since, so)", "Context and background statements", "Counter-arguments and concessions (some claim, admittedly)", "The why test: the conclusion is the claim the rest explains"],
+              "strategies": ["Put the argument into 'X, because Y'.", "Use the why test: ask why the claim is true and see if the rest answers.", "Watch for conclusions in the middle or at the start, often after 'but'."],
+              "traps": ["Taking the last sentence as the conclusion.", "Confusing a fact the author rejects with the author's view."],
+              "drill": "Write a one-line 'conclusion because premise' for 25 stimuli. Check against explanations.",
+              "sources": ["trainer", "manhattan", "lrbible"]
+            },
+            {
+              "id": "lr.conditional",
+              "title": "Conditional reasoning I: sufficient and necessary",
+              "summary": "Translate if/then language, take the contrapositive, and avoid the two classic errors.",
+              "tier": "core", "minutes": 60, "weight": 5,
+              "concepts": ["Sufficient -> necessary", "Contrapositive: not N -> not S", "Mistaken reversal and mistaken negation", "Indicators: if, only if, unless, without, requires, must, only, the only", "'Unless' rule: negate one side, it becomes sufficient"],
+              "strategies": ["Diagram every conditional you see in the first month.", "For 'unless' or 'without': take the other part, negate it, and make it the sufficient condition.", "'Only' introduces the necessary; 'the only' introduces the sufficient."],
+              "traps": ["Reversing the arrow.", "Treating 'only if' like 'if'."],
+              "drill": "Translate 40 conditional sentences, give each contrapositive, then identify the error in 10 flawed conditional arguments.",
+              "sources": ["lrbible", "trainer", "7sage"]
+            },
+            {
+              "id": "lr.conditional-chains",
+              "title": "Conditional reasoning II: chains, 'or' and biconditionals",
+              "summary": "Link conditionals into chains, handle 'and'/'or' when taking contrapositives, and recognise biconditionals.",
+              "tier": "extended", "minutes": 60, "weight": 3,
+              "concepts": ["Chaining A -> B -> C", "Contrapositives flip and/or (De Morgan)", "'Either...or' and 'not both'", "Biconditionals: if and only if"],
+              "strategies": ["Look for the shared term that links two statements.", "When negating a compound, swap 'and' and 'or'."],
+              "traps": ["Linking on terms that are not quite the same.", "Assuming 'or' means exactly one."],
+              "drill": "Build and contrapose 15 multi-statement chains, then do 10 sufficient-assumption and must-be-true questions with formal logic.",
+              "sources": ["lrbible", "7sage"]
+            },
+            {
+              "id": "lr.quantifiers",
+              "title": "Quantifiers and formal logic",
+              "summary": "All, most, some and none: what you can and cannot combine.",
+              "tier": "extended", "minutes": 45, "weight": 2,
+              "concepts": ["'Some' means at least one, possibly all", "'Most' means more than half", "Two 'mosts' about the same group force an overlap", "'Some' plus 'some' gives nothing", "Negating quantifiers: not all = some not"],
+              "strategies": ["Write quantified statements as arrows with labels.", "Only combine through a shared term with a valid link."],
+              "traps": ["Reading 'some' as 'some but not all'.", "Combining two 'some' statements."],
+              "drill": "Do 15 quantifier inference questions and explain each valid or invalid combination aloud.",
+              "sources": ["lrbible", "7sage"]
+            },
+            {
+              "id": "lr.causal",
+              "title": "Causal reasoning",
+              "summary": "Arguments that conclude A causes B, and the ways to attack or support them.",
+              "tier": "core", "minutes": 60, "weight": 5,
+              "concepts": ["Correlation is not causation", "Alternative causes", "Reverse causation", "Coincidence", "Cause without effect and effect without cause"],
+              "strategies": ["When you see 'causes', 'leads to', 'results in' or 'responsible for', list the alternatives.", "Weaken: alternative cause, reverse direction, cause present without the effect.", "Strengthen: rule out alternatives or show that cause and effect move together."],
+              "traps": ["Answers that strengthen the correlation but not the causal claim.", "Over-strong answers that prove too much."],
+              "drill": "Do 20 causal strengthen/weaken questions and label which causal tool each right answer uses.",
+              "sources": ["lrbible", "blueprint", "manhattan"]
+            },
+            {
+              "id": "lr.flaw-catalog",
+              "title": "The flaw catalog",
+              "summary": "The recurring reasoning errors the LSAT tests again and again.",
+              "tier": "core", "minutes": 75, "weight": 5,
+              "concepts": ["Sufficient/necessary confusion", "Causal flaws", "Unrepresentative sample", "Equivocation (shifting a word's meaning)", "Part-to-whole and whole-to-part", "Ad hominem and appeal to authority", "False dichotomy", "Circular reasoning", "Absence of evidence is not evidence of absence", "Percent vs. number", "Possible vs. certain", "Attacking a straw man"],
+              "strategies": ["Name the flaw in your own words before reading the choices.", "Translate abstract answer language back to the stimulus."],
+              "traps": ["Answer choices that describe a real flaw that is not in this argument.", "Abstract wording that hides a correct description."],
+              "drill": "Make flashcards of the 12 flaws, each with an example. Then do 20 flaw questions, naming the flaw first.",
+              "sources": ["blueprint", "lrbible", "7sage"]
+            },
+            {
+              "id": "lr.answer-choices",
+              "title": "Answer-choice analysis and elimination",
+              "summary": "Separate contenders from losers fast, then compare the last two.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Out of scope", "Too strong or too weak for the task", "Half-right, half-wrong", "Shell-game answers that change a key term", "Strength words: most, some, all, must, could"],
+              "strategies": ["First pass: mark each choice as a contender or a loser; don't decide yet.", "With two left, find the exact word that makes one wrong.", "Match answer strength to the question: inference wants weak, sufficient assumption wants strong."],
+              "traps": ["Falling in love with the first decent answer.", "Changing a right answer during review because a wrong one sounds smarter."],
+              "drill": "On 15 questions you got right, write why each wrong answer is wrong.",
+              "sources": ["trainer", "loophole", "7sage"]
+            },
+            {
+              "id": "lr.numbers-evidence",
+              "title": "Numbers, statistics and kinds of evidence",
+              "summary": "Surveys, samples, rates vs. totals, analogies and expert evidence.",
+              "tier": "deep", "minutes": 45, "weight": 2,
+              "concepts": ["Rates vs. absolute numbers", "Sample size and representativeness", "Survey bias", "Argument by analogy", "Appeals to experts outside their field"],
+              "strategies": ["When numbers appear, ask whether the argument needs a rate or a total.", "For analogies, look for a relevant difference."],
+              "traps": ["Assuming a big percentage means a big number."],
+              "drill": "Do 12 questions with statistics or surveys and write the missing comparison for each.",
+              "sources": ["lrbible", "manhattan"]
+            }
+          ]
+        },
+        {
+          "id": "lr-assumption",
+          "name": "Assumption family",
+          "summary": "Questions about the gap between premises and conclusion. Together this is the largest group in LR.",
+          "modules": [
+            {
+              "id": "lr.necessary-assumption",
+              "title": "Necessary assumption",
+              "summary": "Find what the argument must assume, the claim that, if false, makes the argument fall apart.",
+              "tier": "core", "minutes": 60, "weight": 5, "frequency": "About 3-5 per test",
+              "concepts": ["The gap between premise and conclusion", "Negation test", "Defender answers that rule out an objection", "Necessary answers are often weak or modest"],
+              "strategies": ["Find the gap, then negate each contender: if the negation destroys the argument, it is necessary.", "Expect modest wording ('at least some', 'not all')."],
+              "traps": ["Strong answers that would be sufficient but are not required.", "Answers that strengthen without being needed."],
+              "drill": "Do 20 necessary-assumption questions and write the negation of your chosen answer for each.",
+              "sources": ["lrbible", "trainer", "7sage"]
+            },
+            {
+              "id": "lr.sufficient-assumption",
+              "title": "Sufficient assumption",
+              "summary": "Pick the premise that, if added, makes the conclusion follow with certainty.",
+              "tier": "core", "minutes": 60, "weight": 4, "frequency": "About 2-4 per test",
+              "concepts": ["Bridging a new term in the conclusion to the premises", "Conditional chains", "Strong answers are good here"],
+              "strategies": ["Find the term that appears only in the conclusion and link it to the premises.", "Test it: with the answer added, is the conclusion guaranteed?"],
+              "traps": ["Answers that are necessary but not enough.", "Answers that reverse the needed conditional."],
+              "drill": "Do 15 sufficient-assumption questions, diagramming premise + answer -> conclusion for each.",
+              "sources": ["lrbible", "7sage", "loophole"]
+            },
+            {
+              "id": "lr.strengthen",
+              "title": "Strengthen",
+              "summary": "Choose the fact that makes the conclusion more likely, usually by closing the gap or ruling out an alternative.",
+              "tier": "core", "minutes": 60, "weight": 5, "frequency": "About 4-6 per test",
+              "concepts": ["Answers are treated as true", "Closing the gap", "Ruling out alternatives", "Strengthening the premise-conclusion link, not just the premise"],
+              "strategies": ["Predict the gap and look for an answer that fills it.", "Accept new information; ask only whether it helps."],
+              "traps": ["Answers that are relevant but neutral.", "Answers that help a different conclusion."],
+              "drill": "Do 20 strengthen questions and name the gap before reading the choices.",
+              "sources": ["lrbible", "manhattan", "trainer"]
+            },
+            {
+              "id": "lr.weaken",
+              "title": "Weaken",
+              "summary": "Find the fact that most undermines the argument's support for its conclusion.",
+              "tier": "core", "minutes": 60, "weight": 5, "frequency": "About 4-6 per test",
+              "concepts": ["Attack the link, not the premises", "Alternative explanations", "Showing a necessary assumption is false"],
+              "strategies": ["Target the gap: how could the premises be true and the conclusion false?", "Accept that the answer only needs to hurt, not destroy."],
+              "traps": ["Answers that contradict a premise (premises are given as true).", "Answers that weaken a side point."],
+              "drill": "Do 20 weaken questions and write the 'premises true, conclusion false' scenario for each.",
+              "sources": ["lrbible", "manhattan", "7sage"]
+            },
+            {
+              "id": "lr.flaw-questions",
+              "title": "Flaw questions",
+              "summary": "Describe the reasoning error in the argument, often in abstract language.",
+              "tier": "core", "minutes": 60, "weight": 5, "frequency": "Most common type, about 6-10 per test",
+              "concepts": ["'Fails to consider' / 'overlooks the possibility'", "'Takes for granted' = assumption", "'Presumes without justification'", "Matching abstract descriptions to concrete content"],
+              "strategies": ["Name the flaw from the catalog first.", "Translate each answer into the stimulus's terms before judging it."],
+              "traps": ["A real flaw that this argument does not commit.", "Answers that describe the argument accurately but are not a flaw."],
+              "drill": "Do 25 flaw questions in sets of 5, timed at 1:20 each.",
+              "sources": ["blueprint", "lrbible", "7sage"]
+            },
+            {
+              "id": "lr.evaluate",
+              "title": "Evaluate the argument",
+              "summary": "Pick the question whose answer would tell you whether the argument is good.",
+              "tier": "extended", "minutes": 30, "weight": 2, "frequency": "0-2 per test",
+              "concepts": ["Two-sided answers", "The variance test: one answer strengthens, the other weakens"],
+              "strategies": ["Answer the choice's question both ways; the right one swings the argument."],
+              "traps": ["Questions that are interesting but irrelevant."],
+              "drill": "Do 10 evaluate questions, applying the yes/no test explicitly.",
+              "sources": ["lrbible", "7sage"]
+            },
+            {
+              "id": "lr.principle-justify",
+              "title": "Principle: justify the argument",
+              "summary": "Find the general rule that, if valid, most helps justify the specific conclusion.",
+              "tier": "extended", "minutes": 45, "weight": 3, "frequency": "About 2-3 per test",
+              "concepts": ["Principles as conditional rules", "The principle must link the facts to the conclusion"],
+              "strategies": ["Treat it like a sufficient assumption written as a general rule.", "Check that the sufficient condition is met by the facts."],
+              "traps": ["Principles whose conditions aren't triggered by the facts.", "Principles that reach the wrong conclusion."],
+              "drill": "Do 12 principle-justify questions and diagram each principle.",
+              "sources": ["lrbible", "manhattan"]
+            }
+          ]
+        },
+        {
+          "id": "lr-structure",
+          "name": "Structure family",
+          "summary": "Questions about how an argument is built and how arguments relate.",
+          "modules": [
+            {
+              "id": "lr.main-conclusion",
+              "title": "Main conclusion",
+              "summary": "Identify the argument's main point, often hidden mid-paragraph or stated as a rebuttal.",
+              "tier": "core", "minutes": 45, "weight": 3, "frequency": "About 2-3 per test",
+              "concepts": ["Main vs. intermediate conclusion", "Conclusions after 'but' or 'however'", "Paraphrased conclusions in answers"],
+              "strategies": ["Use the why test on each candidate.", "Expect the answer to paraphrase, sometimes combining two sentences."],
+              "traps": ["Picking a premise or an intermediate conclusion.", "Picking the opposing view."],
+              "drill": "Do 15 main-conclusion questions and mark every intermediate conclusion.",
+              "sources": ["trainer", "manhattan"]
+            },
+            {
+              "id": "lr.role",
+              "title": "Role of a statement",
+              "summary": "Describe the job a specific claim does in the argument.",
+              "tier": "core", "minutes": 45, "weight": 3, "frequency": "About 2-4 per test",
+              "concepts": ["Premise, main conclusion, intermediate conclusion", "A claim the argument opposes", "Background"],
+              "strategies": ["Map the full structure before looking at the claim.", "Check every part of the answer's description."],
+              "traps": ["Answers that get the role right but the relationship wrong."],
+              "drill": "Do 15 role questions and draw an arrow map of each argument.",
+              "sources": ["manhattan", "7sage"]
+            },
+            {
+              "id": "lr.method",
+              "title": "Method of reasoning",
+              "summary": "Describe how the argument proceeds, often how one speaker responds to another.",
+              "tier": "extended", "minutes": 45, "weight": 2, "frequency": "About 1-3 per test",
+              "concepts": ["Counterexample", "Analogy", "Pointing out an inconsistency", "Questioning the evidence vs. the conclusion"],
+              "strategies": ["Describe the method in abstract terms before reading the choices."],
+              "traps": ["Answers that are too strong ('proves', 'shows that it is impossible')."],
+              "drill": "Do 10 method questions and write your own abstract description first.",
+              "sources": ["lrbible", "manhattan"]
+            },
+            {
+              "id": "lr.parallel",
+              "title": "Parallel reasoning",
+              "summary": "Find the answer whose argument has the same logical form.",
+              "tier": "extended", "minutes": 60, "weight": 2, "frequency": "About 1-2 per test",
+              "concepts": ["Matching conclusion type first (certain, probable, recommendation)", "Abstracting the form", "Order of premises doesn't matter"],
+              "strategies": ["Compare conclusions first to eliminate quickly.", "Diagram only the survivors.", "Do these later in the section if time is tight."],
+              "traps": ["Answers that match topic, not structure."],
+              "drill": "Do 10 parallel questions untimed, then 5 timed.",
+              "sources": ["lrbible", "7sage"]
+            },
+            {
+              "id": "lr.parallel-flaw",
+              "title": "Parallel flaw",
+              "summary": "Find the answer that commits the same reasoning error.",
+              "tier": "extended", "minutes": 45, "weight": 2, "frequency": "About 1-2 per test",
+              "concepts": ["Name the flaw first, then match it"],
+              "strategies": ["Identify the flaw from the catalog, then find the same flaw."],
+              "traps": ["Valid arguments in the choices.", "Different flaws in similar wording."],
+              "drill": "Do 10 parallel-flaw questions, naming the flaw before reading the choices.",
+              "sources": ["lrbible", "blueprint"]
+            },
+            {
+              "id": "lr.point-at-issue",
+              "title": "Point at issue (agree/disagree)",
+              "summary": "Two speakers: find what they disagree about, or occasionally agree on.",
+              "tier": "extended", "minutes": 45, "weight": 2, "frequency": "About 1-3 per test",
+              "concepts": ["Both speakers must hold a view on the answer", "Disagreement can be implied"],
+              "strategies": ["Run the agree/disagree test: speaker 1 says ___, speaker 2 says ___."],
+              "traps": ["Answers only one speaker addresses."],
+              "drill": "Do 12 point-at-issue questions and fill in the two-speaker table for each choice.",
+              "sources": ["lrbible", "7sage"]
+            }
+          ]
+        },
+        {
+          "id": "lr-inference",
+          "name": "Inference family",
+          "summary": "Questions where the stimulus is the evidence and you pick what it supports.",
+          "modules": [
+            {
+              "id": "lr.must-be-true",
+              "title": "Must be true",
+              "summary": "Pick the answer the facts guarantee.",
+              "tier": "core", "minutes": 45, "weight": 3, "frequency": "About 2-3 per test",
+              "concepts": ["Stimulus is all fact, no gap to fill", "Combine statements", "Conditional and quantifier inferences"],
+              "strategies": ["Prove the answer with a specific line from the stimulus.", "Look for combinations of two statements."],
+              "traps": ["Answers that are probably true but not certain.", "Strong words the facts don't support."],
+              "drill": "Do 12 must-be-true questions and cite the supporting line(s) for each.",
+              "sources": ["lrbible", "trainer"]
+            },
+            {
+              "id": "lr.most-strongly-supported",
+              "title": "Most strongly supported",
+              "summary": "Pick the answer the facts best support, even without a guarantee.",
+              "tier": "core", "minutes": 45, "weight": 4, "frequency": "About 3-6 per test",
+              "concepts": ["Support, not proof", "Modest answers win", "Hidden conclusion questions"],
+              "strategies": ["Prefer soft, careful answers.", "Eliminate anything that needs outside assumptions."],
+              "traps": ["Answers that go one step beyond the facts.", "Reasonable-sounding real-world claims."],
+              "drill": "Do 15 most-strongly-supported questions; circle every strength word in the choices.",
+              "sources": ["trainer", "manhattan"]
+            },
+            {
+              "id": "lr.cannot-be-true",
+              "title": "Cannot be true and EXCEPT questions",
+              "summary": "Flip the task: find what contradicts the facts, or the one answer that doesn't fit.",
+              "tier": "deep", "minutes": 30, "weight": 1, "frequency": "0-1 per test",
+              "concepts": ["Contradiction vs. unsupported", "EXCEPT questions: four do the job, one doesn't"],
+              "strategies": ["Rephrase the task before reading the choices: 'find the one that ___'."],
+              "traps": ["Forgetting you're looking for the odd one out."],
+              "drill": "Do 10 EXCEPT/cannot-be-true questions, rewriting each stem first.",
+              "sources": ["lrbible"]
+            },
+            {
+              "id": "lr.principle-apply",
+              "title": "Principle: apply or illustrate",
+              "summary": "Apply a stated principle to a situation, or find the principle a situation illustrates.",
+              "tier": "extended", "minutes": 45, "weight": 3, "frequency": "About 2-3 per test",
+              "concepts": ["Triggering the sufficient condition", "Matching every element of the principle"],
+              "strategies": ["Diagram the principle, then check that the answer meets its conditions exactly."],
+              "traps": ["Answers that meet only part of the conditions.", "Reversed principles."],
+              "drill": "Do 12 principle-apply questions.",
+              "sources": ["lrbible", "manhattan"]
+            },
+            {
+              "id": "lr.paradox",
+              "title": "Resolve the paradox",
+              "summary": "Explain how two facts that seem to conflict can both be true.",
+              "tier": "core", "minutes": 45, "weight": 3, "frequency": "About 2-4 per test",
+              "concepts": ["Identify the exact conflict", "The answer explains a difference"],
+              "strategies": ["State the paradox as 'X, yet surprisingly Y'.", "Look for the difference that explains both."],
+              "traps": ["Answers that explain only one side.", "Answers that deepen the mystery."],
+              "drill": "Do 15 paradox questions, writing the conflict in one line first.",
+              "sources": ["lrbible", "trainer"]
+            },
+            {
+              "id": "lr.complete-argument",
+              "title": "Complete the argument",
+              "summary": "Pick the conclusion or premise that most logically fills the blank.",
+              "tier": "deep", "minutes": 30, "weight": 1, "frequency": "0-2 per test",
+              "concepts": ["Blank at the end: usually a conclusion", "Blank after 'since': a premise"],
+              "strategies": ["Work out what the passage is building toward before reading the choices."],
+              "traps": ["Answers that go too far."],
+              "drill": "Do 8 complete-the-argument questions.",
+              "sources": ["lrbible"]
+            }
+          ]
+        },
+        {
+          "id": "lr-performance",
+          "name": "Section performance",
+          "summary": "Pacing, hard questions and timed practice for LR.",
+          "modules": [
+            {
+              "id": "lr.pacing",
+              "title": "LR pacing and section strategy",
+              "summary": "About 1:24 per question. Learn when to skip, guess and come back.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Benchmarks: about question 10 at 12 minutes in a 35-minute section, or question 16 at 22 minutes in a 45-minute section", "Two-pass strategy", "Flagging and guessing", "Harder questions are often in the middle-to-late part of a section"],
+              "strategies": ["Never spend more than about 2:30 on one question on the first pass.", "Answer every question; there is no penalty for guessing.", "Practise the 45-minute section length if you test in August 2027 or later."],
+              "traps": ["Sinking time into one question early.", "Rushing the first 10 questions."],
+              "drill": "Do one timed LR section using the two-pass method, logging time per question.",
+              "sources": ["7sage", "demon", "lsatlab"]
+            },
+            {
+              "id": "lr.hard-questions",
+              "title": "The hardest LR questions",
+              "summary": "Dense language, double negatives and abstract answer choices at the 170+ level.",
+              "tier": "deep", "minutes": 60, "weight": 3,
+              "concepts": ["Untangling double negatives", "Answer choices written in abstract language", "Close contenders"],
+              "strategies": ["Simplify the stimulus into plain words before solving.", "Compare the final two choices word by word."],
+              "traps": ["Overthinking easy questions after a hard one."],
+              "drill": "Do 10 of the hardest LR questions from recent PrepTests, untimed, then blind review.",
+              "sources": ["7sage", "trainer"]
+            },
+            {
+              "id": "lr.timed-sets",
+              "title": "Timed mixed LR set",
+              "summary": "A mixed, timed set of LR questions, followed by blind review.",
+              "tier": "extended", "minutes": 60, "weight": 4, "repeatable": true,
+              "concepts": ["Switching between question types", "Steady pacing"],
+              "strategies": ["Time the set, then blind review before checking answers."],
+              "traps": ["Checking answers before blind review."],
+              "drill": "Do one timed LR section, then blind review every flagged question.",
+              "sources": ["lawhub", "7sage"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rc",
+      "name": "Reading Comprehension",
+      "shortName": "RC",
+      "symbol": "book.pages",
+      "examWeight": 0.35,
+      "summary": "One scored section: 4 scored passages and about 27 scored questions, roughly a third of your score. Passages cover law, science, humanities and social science, and one set is a comparative pair. From August 2027 it is always the first section: 6 passages in 52 minutes, two of them unscored.",
+      "units": [
+        {
+          "id": "rc-reading",
+          "name": "Reading fundamentals",
+          "summary": "How to read a dense passage so the questions become easy.",
+          "modules": [
+            {
+              "id": "rc.active-reading",
+              "title": "Active reading and passage mapping",
+              "summary": "Read for structure and purpose, not for details you'll look up later.",
+              "tier": "core", "minutes": 60, "weight": 5,
+              "concepts": ["Paragraph-by-paragraph summary (low-resolution summaries)", "Read for why each paragraph exists", "Keep the main point in view"],
+              "strategies": ["After each paragraph, sum it up in a few words.", "Before the questions, state the main point and the author's view."],
+              "traps": ["Memorising details instead of structure.", "Rereading sentences you don't understand on the first pass instead of moving on."],
+              "drill": "Read 3 passages untimed and write a one-line summary of each paragraph plus the main point.",
+              "sources": ["trainer", "rcbible", "manhattan"]
+            },
+            {
+              "id": "rc.passage-structure",
+              "title": "Passage structure and author's purpose",
+              "summary": "Recognise common passage patterns and why the author wrote it.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Old view vs. new view", "Problem and solution", "Phenomenon and explanations", "Description and evaluation", "Purpose verbs: argue, describe, evaluate, explain"],
+              "strategies": ["Name the structure by the end of paragraph two.", "Predict where the passage is going."],
+              "traps": ["Mistaking a description for the author's argument."],
+              "drill": "Label the structure of 6 passages, then answer their main-point questions only.",
+              "sources": ["rcbible", "manhattan"]
+            },
+            {
+              "id": "rc.viewpoints",
+              "title": "Viewpoints and author's attitude",
+              "summary": "Track who believes what, and how the author feels about each view.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Multiple voices: critics, scholars, the author", "Tone words: qualified, measured, skeptical", "Authors are rarely extreme"],
+              "strategies": ["Note every viewpoint and who holds it (VIEWSTAMP).", "Circle words that show the author's attitude."],
+              "traps": ["Assigning another scholar's view to the author.", "Choosing extreme attitude answers."],
+              "drill": "For 4 passages, list every viewpoint and the author's stance on each.",
+              "sources": ["rcbible", "trainer"]
+            },
+            {
+              "id": "rc.digital-tools",
+              "title": "Highlighting and the digital interface",
+              "summary": "Use LawHub's highlighter and flagging without slowing down.",
+              "tier": "extended", "minutes": 30, "weight": 2,
+              "concepts": ["Highlight structure words and viewpoints, not facts", "Use one or two colours with fixed meanings"],
+              "strategies": ["Practise in LawHub, not on paper.", "Highlight at most a few phrases per paragraph."],
+              "traps": ["Highlighting everything."],
+              "drill": "Do 2 passages in LawHub with a strict highlighting budget.",
+              "sources": ["lawhub", "7sage"]
+            },
+            {
+              "id": "rc.dense-passages",
+              "title": "Dense and abstract passages",
+              "summary": "Strategies for the hardest passages: philosophy, legal theory and technical science.",
+              "tier": "deep", "minutes": 60, "weight": 3,
+              "concepts": ["Simplify jargon into plain words", "Follow the argument even when the details are opaque"],
+              "strategies": ["Read for the structure and tolerate not understanding every detail.", "Return to details only when a question asks."],
+              "traps": ["Panic-rereading.", "Getting stuck on terminology."],
+              "drill": "Do the 3 hardest passages you can find, untimed, with full blind review.",
+              "sources": ["trainer", "7sage"]
+            }
+          ]
+        },
+        {
+          "id": "rc-questions",
+          "name": "RC question types",
+          "summary": "What each question asks and where its answer lives.",
+          "modules": [
+            {
+              "id": "rc.main-point",
+              "title": "Main point and primary purpose",
+              "summary": "Questions about the passage as a whole.",
+              "tier": "core", "minutes": 30, "weight": 4,
+              "concepts": ["Scope: not too broad, not too narrow", "Purpose verbs must match the author's attitude"],
+              "strategies": ["Predict the main point before reading the choices.", "Check the answer covers the whole passage."],
+              "traps": ["Answers that describe only one paragraph."],
+              "drill": "Do main-point and purpose questions from 8 passages.",
+              "sources": ["rcbible", "manhattan"]
+            },
+            {
+              "id": "rc.detail",
+              "title": "Specific detail",
+              "summary": "'According to the passage': the answer is stated, often in different words.",
+              "tier": "core", "minutes": 30, "weight": 3,
+              "concepts": ["Line references and paraphrase", "Going back to the text"],
+              "strategies": ["Find the supporting line before choosing."],
+              "traps": ["Answers that use the passage's words in the wrong context."],
+              "drill": "Do 15 detail questions and note the line that proves each answer.",
+              "sources": ["rcbible"]
+            },
+            {
+              "id": "rc.inference",
+              "title": "RC inference",
+              "summary": "What the passage, the author or a viewpoint would agree with.",
+              "tier": "core", "minutes": 45, "weight": 5,
+              "concepts": ["Most common RC type", "Small steps from the text", "Inferences about specific viewpoints"],
+              "strategies": ["Find the text that supports the answer; it should take only a small step.", "Watch whose view the question asks about."],
+              "traps": ["Reasonable real-world claims not in the passage.", "Mixing up viewpoints."],
+              "drill": "Do 20 RC inference questions with line-by-line justification.",
+              "sources": ["rcbible", "trainer", "manhattan"]
+            },
+            {
+              "id": "rc.attitude",
+              "title": "Author's attitude and tone",
+              "summary": "How the author or a scholar feels about a subject.",
+              "tier": "extended", "minutes": 30, "weight": 3,
+              "concepts": ["Measured, qualified tones", "Mixed attitudes: appreciation with reservations"],
+              "strategies": ["Look back at the attitude words you noted."],
+              "traps": ["Extreme tone answers."],
+              "drill": "Do 10 attitude questions.",
+              "sources": ["rcbible"]
+            },
+            {
+              "id": "rc.function",
+              "title": "Function and organization",
+              "summary": "Why the author included a word, example or paragraph, and how the passage is organised.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Purpose of an example", "Paragraph roles", "Organization questions"],
+              "strategies": ["Read the lines around the reference; the answer explains why it is there."],
+              "traps": ["Answers that describe what it says instead of why it's there."],
+              "drill": "Do 15 function and organization questions.",
+              "sources": ["manhattan", "rcbible"]
+            },
+            {
+              "id": "rc.meaning-context",
+              "title": "Meaning in context",
+              "summary": "What a word or phrase means as used in the passage.",
+              "tier": "extended", "minutes": 20, "weight": 2,
+              "concepts": ["Context overrides the dictionary"],
+              "strategies": ["Reread the full sentence and the one before it."],
+              "traps": ["The usual meaning of the word."],
+              "drill": "Do 8 meaning-in-context questions.",
+              "sources": ["rcbible"]
+            },
+            {
+              "id": "rc.application",
+              "title": "Application and analogy",
+              "summary": "Find the situation most similar to one described in the passage.",
+              "tier": "extended", "minutes": 30, "weight": 3,
+              "concepts": ["Abstract the relationship, then match it"],
+              "strategies": ["Describe the passage's situation in abstract terms first."],
+              "traps": ["Matching topic instead of structure."],
+              "drill": "Do 10 application and analogy questions.",
+              "sources": ["rcbible", "7sage"]
+            },
+            {
+              "id": "rc.reasoning-questions",
+              "title": "Strengthen, weaken and principle in RC",
+              "summary": "LR-style reasoning questions inside a passage.",
+              "tier": "extended", "minutes": 30, "weight": 3,
+              "concepts": ["Identify the argument being tested", "Use LR tools"],
+              "strategies": ["Find the specific claim and its support before reading the choices."],
+              "traps": ["Weakening the wrong viewpoint."],
+              "drill": "Do 10 RC reasoning questions.",
+              "sources": ["manhattan"]
+            },
+            {
+              "id": "rc.comparative",
+              "title": "Comparative passages",
+              "summary": "Two shorter passages on a related topic: map how they relate.",
+              "tier": "core", "minutes": 45, "weight": 3,
+              "concepts": ["Agreement and disagreement between authors", "Questions about both passages", "Different purposes or tones"],
+              "strategies": ["After passage B, write how it relates to A in one line."],
+              "traps": ["Answers true of only one passage."],
+              "drill": "Do 3 comparative passage sets with relationship notes.",
+              "sources": ["rcbible", "7sage"]
+            }
+          ]
+        },
+        {
+          "id": "rc-genres",
+          "name": "Passage genres",
+          "summary": "Comfort with each subject area the test draws on.",
+          "modules": [
+            {
+              "id": "rc.genre-law",
+              "title": "Law passages",
+              "summary": "Legal doctrine, cases and theory.",
+              "tier": "extended", "minutes": 45, "weight": 3,
+              "concepts": ["Rules vs. their justifications", "Competing interpretations"],
+              "strategies": ["Track which view each scholar or court holds."],
+              "traps": ["Bringing in your own legal knowledge."],
+              "drill": "Do 3 law passages, timed.",
+              "sources": ["lawhub", "rcbible"]
+            },
+            {
+              "id": "rc.genre-science",
+              "title": "Science passages",
+              "summary": "Hypotheses, experiments and technical detail.",
+              "tier": "extended", "minutes": 45, "weight": 3,
+              "concepts": ["Hypothesis vs. evidence", "Process descriptions"],
+              "strategies": ["Skim detail; mark where it is in case a question asks."],
+              "traps": ["Getting bogged down in mechanisms."],
+              "drill": "Do 3 science passages, timed.",
+              "sources": ["lawhub", "manhattan"]
+            },
+            {
+              "id": "rc.genre-humanities",
+              "title": "Humanities passages",
+              "summary": "Art, literature, history and philosophy.",
+              "tier": "deep", "minutes": 45, "weight": 2,
+              "concepts": ["Interpretation and critique", "Subtle attitudes"],
+              "strategies": ["Watch for subtle shifts in the author's view."],
+              "traps": ["Abstract main points."],
+              "drill": "Do 3 humanities passages, timed.",
+              "sources": ["lawhub"]
+            },
+            {
+              "id": "rc.genre-social",
+              "title": "Social science passages",
+              "summary": "Economics, sociology, anthropology and policy.",
+              "tier": "deep", "minutes": 45, "weight": 2,
+              "concepts": ["Theories and their critics", "Studies and data"],
+              "strategies": ["Separate the data from the interpretation."],
+              "traps": ["Answers that confuse correlation with causation."],
+              "drill": "Do 3 social science passages, timed.",
+              "sources": ["lawhub"]
+            }
+          ]
+        },
+        {
+          "id": "rc-performance",
+          "name": "Section performance",
+          "summary": "Pacing and timed practice for RC.",
+          "modules": [
+            {
+              "id": "rc.pacing",
+              "title": "RC pacing and passage order",
+              "summary": "About 8.5 minutes per passage. Decide when to skip a passage and come back.",
+              "tier": "core", "minutes": 45, "weight": 4,
+              "concepts": ["Four passages in 35 minutes (current) or six in 52 minutes (August 2027 onward)", "Time spent reading vs. answering", "Skipping a passage that looks brutal"],
+              "strategies": ["Aim for about 3-4 minutes reading and 4-5 answering per passage.", "In the three-section format, remember a brutal passage may be unscored: don't let it sink the section."],
+              "traps": ["Spending 12 minutes on the first passage."],
+              "drill": "Do one timed RC section, logging minutes per passage.",
+              "sources": ["7sage", "demon"]
+            },
+            {
+              "id": "rc.timed-sets",
+              "title": "Timed RC set",
+              "summary": "Timed passages followed by blind review.",
+              "tier": "extended", "minutes": 60, "weight": 4, "repeatable": true,
+              "concepts": ["Steady pacing", "Reading endurance"],
+              "strategies": ["Time it, then blind review before checking answers."],
+              "traps": ["Checking answers before blind review."],
+              "drill": "Do one timed RC section (4 passages, or 6 in 52 minutes for the new format), then blind review.",
+              "sources": ["lawhub", "7sage"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aw",
+      "name": "Argumentative Writing",
+      "shortName": "AW",
+      "symbol": "pencil.and.list.clipboard",
+      "examWeight": 0,
+      "summary": "An unscored 50-minute essay, taken separately online. You need it to release your score, and schools read it.",
+      "units": [
+        {
+          "id": "aw-essay",
+          "name": "The essay",
+          "summary": "Format, structure and a timed practice prompt.",
+          "modules": [
+            {
+              "id": "aw.format",
+              "title": "Argumentative Writing format and prewriting",
+              "summary": "How the 15-minute prewriting and 35-minute essay work, and what schools look for.",
+              "tier": "core", "minutes": 30, "weight": 2,
+              "concepts": ["Debatable issue with provided perspectives", "Guided prewriting questions", "Clarity over flourish"],
+              "strategies": ["Use the prewriting time to pick a position and plan 2-3 reasons and a counterargument."],
+              "traps": ["Summarising the perspectives without taking a side."],
+              "drill": "Read LSAC's sample prompt in LawHub and outline a response in 15 minutes.",
+              "sources": ["lsac", "lawhub"]
+            },
+            {
+              "id": "aw.structure",
+              "title": "Building a strong argumentative essay",
+              "summary": "Thesis, reasons, engaging the opposing view, and a clean conclusion.",
+              "tier": "extended", "minutes": 45, "weight": 1,
+              "concepts": ["Clear thesis in the first paragraph", "Engaging the strongest opposing view", "Concrete examples"],
+              "strategies": ["Use a fixed template so you don't plan structure on test day."],
+              "traps": ["Running out of time before the conclusion."],
+              "drill": "Write one essay with no time limit using the template, then edit it.",
+              "sources": ["lawhub", "demon"]
+            },
+            {
+              "id": "aw.timed",
+              "title": "Timed Argumentative Writing practice",
+              "summary": "A full 50-minute practice essay in test conditions.",
+              "tier": "core", "minutes": 50, "weight": 2,
+              "concepts": ["Test conditions", "Pacing the 35 minutes"],
+              "strategies": ["Finish with 3 minutes left to proofread."],
+              "traps": ["Over-planning and under-writing."],
+              "drill": "Write the LawHub practice prompt in 15 + 35 minutes.",
+              "sources": ["lawhub"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "name": "Test Simulation",
+      "shortName": "PT",
+      "symbol": "stopwatch",
+      "examWeight": 0,
+      "summary": "Full practice tests, blind review, and test-day readiness.",
+      "units": [
+        {
+          "id": "test-practice",
+          "name": "Practice tests and review",
+          "summary": "Full-length PrepTests in LawHub and the review that turns them into points.",
+          "modules": [
+            {
+              "id": "test.full-pt",
+              "title": "Full practice test",
+              "summary": "A full, timed PrepTest in LawHub in real test conditions.",
+              "tier": "activity", "minutes": 165, "weight": 5, "repeatable": true,
+              "concepts": ["Test conditions: one sitting, real breaks, no phone", "Match the format you'll take: four sections through June 2027, three after"],
+              "strategies": ["Flag questions you're unsure about as you go, for blind review.", "Use the most recent PrepTests last."],
+              "traps": ["Taking practice tests without reviewing them."],
+              "drill": "Take one full PrepTest in LawHub under timed conditions. Don't check answers yet.",
+              "sources": ["lawhub"]
+            },
+            {
+              "id": "test.blind-review",
+              "title": "Blind review",
+              "summary": "Redo the questions you flagged, untimed, before seeing answers, then study every miss.",
+              "tier": "activity", "minutes": 90, "weight": 5, "repeatable": true,
+              "concepts": ["Timed score vs. blind review score", "The gap is pacing; the blind review score is understanding", "Wrong-answer journal"],
+              "strategies": ["Re-answer flagged questions untimed and write why your answer is right.", "Then check answers and log every miss with the reason in the wrong-answer journal.", "Use the Tutor to work through questions you still don't understand."],
+              "traps": ["Reading explanations before you've reasoned it through yourself."],
+              "drill": "Blind review your last practice test, then log every miss by question type.",
+              "sources": ["7sage", "demon"]
+            },
+            {
+              "id": "test.mindset",
+              "title": "Performance, stamina and mindset",
+              "summary": "Managing anxiety, stamina for long sections, and recovering after a bad question.",
+              "tier": "extended", "minutes": 30, "weight": 2,
+              "concepts": ["One question at a time", "Resetting after a hard passage", "Sleep and routine"],
+              "strategies": ["Build a 10-second reset routine for when you're stuck.", "Simulate test-day timing in practice."],
+              "traps": ["Carrying a bad question into the next one."],
+              "drill": "Write your reset routine, then use it during a timed section.",
+              "sources": ["demon", "7sage"]
+            },
+            {
+              "id": "test.logistics",
+              "title": "Test-day logistics",
+              "summary": "ID, test centre check-in, what to bring, and the Argumentative Writing deadline.",
+              "tier": "activity", "minutes": 30, "weight": 3,
+              "concepts": ["Most test takers write at an in-person centre", "Bring acceptable ID", "Argumentative Writing opens eight days before the test; complete it to release your score", "Quebec: no in-person administration; plan travel or check the remote exception"],
+              "strategies": ["Visit or map the test centre route beforehand.", "Do a light warm-up of a few easy questions on test morning."],
+              "traps": ["Cramming the night before."],
+              "drill": "Check your LSAC account, confirm your centre and ID, and plan test morning.",
+              "sources": ["lsac"]
+            },
+            {
+              "id": "test.taper",
+              "title": "Final taper",
+              "summary": "A light review session in the last days before the test.",
+              "tier": "activity", "minutes": 45, "weight": 3,
+              "concepts": ["Rest beats cramming", "Confidence from easy reps"],
+              "strategies": ["Review your wrong-answer journal and the flaw catalog lightly.", "Stop studying the day before."],
+              "traps": ["Taking a full practice test the day before."],
+              "drill": "Do 10 easy-to-medium LR questions, skim your journal, then stop.",
+              "sources": ["demon"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,17 +3,85 @@ import SwiftData
 
 struct TodayView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \StudySession.date) private var sessions: [StudySession]
+    @Environment(AppRouter.self) private var router
+    @Query(sort: \Milestone.date) private var milestones: [Milestone]
+    @Query private var progress: [ModuleProgress]
+    @State private var showCheckIn = false
+    @State private var showSettings = false
 
     private var calendar: Calendar { .current }
+    private var planned: [Milestone] { milestones.filter { $0.status == .planned && !$0.isExtra } }
+    private var next: Milestone? { planned.first { $0.endDate >= Date() } }
+    private var overdue: [Milestone] { planned.filter { $0.needsCheckIn() } }
+    private var unrated: [Milestone] { milestones.filter { $0.status == .completed && $0.confidence == nil } }
+    private var settings: PlanSettings? { PlanSettings.load() }
 
-    private var todaySessions: [StudySession] {
-        sessions.filter { calendar.isDateInToday($0.date) }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    header
+                    if !overdue.isEmpty { catchUpBanner }
+                    if let m = unrated.last { rateBanner(m) }
+                    if let next { HeroCard(milestone: next) } else { finishedCard }
+                    ExtraStudyCard()
+                    weekStrip
+                    if !progress.isEmpty { SectionConfidenceCard(progress: progress) }
+                    upcomingList
+                }
+                .pageColumn()
+            }
+            .background(Color.appBackground)
+            .navigationTitle("Today")
+            .inlineTitle()
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                }
+                #endif
+            }
+            .sheet(isPresented: $showCheckIn) { CheckInSheet() }
+            .sheet(isPresented: $showSettings) {
+                NavigationStack {
+                    SettingsView()
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } } }
+                }
+            }
+        }
     }
 
-    private var nextSession: StudySession? {
-        let start = calendar.startOfDay(for: Date())
-        return sessions.first { $0.status == .planned && $0.date >= start }
+    // MARK: Header
+
+    private var header: some View {
+        let total = milestones.filter { !$0.isExtra && $0.status != .dropped }.count
+        let done = milestones.filter { !$0.isExtra && $0.status == .completed }.count
+        let days = settings.map { max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: $0.testDate)).day ?? 0) }
+        return HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(greeting).font(.largeTitle.bold())
+                if let days, let s = settings {
+                    Text(days == 0 ? "Test day. You've got this." :
+                            "\(days) day\(days == 1 ? "" : "s") to your LSAT · \(s.testDate.formatted(.dateTime.month(.abbreviated).day()))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                let streak = StudyStreak.count(milestones)
+                if streak > 0 {
+                    Label("\(streak)-session streak", systemImage: "flame.fill")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                }
+            }
+            Spacer()
+            ZStack {
+                ProgressRing(progress: total == 0 ? 0 : Double(done) / Double(total), lineWidth: 9)
+                VStack(spacing: 0) {
+                    Text(total == 0 ? "–" : "\(Int(Double(done) / Double(total) * 100))%")
+                        .font(.system(.headline, design: .rounded))
+                    Text("plan").font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 74, height: 74)
+        }
     }
 
     private var greeting: String {
@@ -24,179 +92,323 @@ struct TodayView: View {
         }
     }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
-                    if let next = nextSession {
-                        HeroCard(session: next)
-                    } else {
-                        emptyHero
-                    }
-                    weekStrip
-                    todaySection
+    // MARK: Banners
+
+    private var catchUpBanner: some View {
+        Button { showCheckIn = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.bubble.fill").font(.title2).foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(overdue.count == 1 ? "Did you study \(overdue[0].title)?" : "\(overdue.count) sessions need a check-in")
+                        .font(.headline)
+                    Text(overdue.count == 1 ? "Report it so I can adjust your plan." : "Report them so I can adjust your plan.").font(.subheadline).foregroundStyle(.secondary)
                 }
-                .padding()
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
             }
-            .background(Color.appBackground)
-            .navigationTitle("Today")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+            .card()
         }
+        .buttonStyle(.plain)
     }
 
-    private var header: some View {
-        let streak = StudyStats.streak(sessions)
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(greeting).font(.largeTitle.bold())
-            HStack(spacing: 6) {
-                Image(systemName: "flame.fill").foregroundStyle(.orange)
-                Text(streak == 0 ? "Complete a session to start a streak" : "\(streak)-day streak")
+    private func rateBanner(_ m: Milestone) -> some View {
+        Button { router.ratingMilestoneID = m.id } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "star.bubble.fill").font(.title2).foregroundStyle(Color.brand)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Rate \(m.title)").font(.headline)
+                    Text("How confident do you feel about it?").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .card()
         }
+        .buttonStyle(.plain)
     }
 
-    private var emptyHero: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("No upcoming sessions", systemImage: "calendar.badge.plus")
+    private var finishedCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(settings == nil ? "No plan yet" : "Nothing left on your plan", systemImage: "flag.checkered")
                 .font(.headline)
-            Text("Build a schedule from your study days and time in Settings.")
-                .font(.subheadline)
+            Text(settings == nil ? "Set your test date and schedule to build a plan."
+                 : "You've worked through every session. Use \"Study something extra\" or rebuild the plan for a new test date.")
                 .foregroundStyle(.secondary)
-            Button("Build my schedule") {
-                ScheduleEngine.rebuild(context: context)
-            }
-            .buttonStyle(.borderedProminent)
+            Button("Plan settings") { router.tab = .plan }.buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
+
+    // MARK: Week
 
     private var weekStrip: some View {
         let start = calendar.startOfDay(for: Date())
         return HStack(spacing: 0) {
             ForEach(0..<7, id: \.self) { offset in
                 let day = calendar.date(byAdding: .day, value: offset, to: start) ?? start
-                WeekDayCell(day: day, sessions: sessions.filter { calendar.isDate($0.date, inSameDayAs: day) })
+                WeekDayCell(day: day, milestones: milestones.filter { calendar.isDate($0.date, inSameDayAs: day) && $0.status != .dropped })
             }
         }
-        .card()
+        .card(padding: 10)
     }
 
-    private var todaySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Today").font(.title3.bold())
-            if todaySessions.isEmpty {
-                Text("Nothing scheduled today. Enjoy the rest day.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .card()
+    private var upcomingList: some View {
+        let items = Array(planned.filter { $0.id != next?.id && $0.date > Date() }.prefix(5))
+        return VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Coming up", trailing: planned.count > 1 ? "\(planned.count) planned" : nil)
+            if items.isEmpty {
+                Text("Nothing else scheduled.").foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).card()
             } else {
                 VStack(spacing: 0) {
-                    ForEach(todaySessions, id: \.id) { session in
-                        SessionRow(session: session)
-                        if session.id != todaySessions.last?.id { Divider() }
+                    ForEach(items) { m in
+                        Button { router.focusedMilestoneID = m.id } label: { MilestoneRow(milestone: m, showsDay: true) }
+                            .buttonStyle(.plain)
+                        if m.id != items.last?.id { Divider().padding(.leading, 50) }
                     }
                 }
-                .card()
+                .card(padding: 12)
             }
         }
     }
 }
 
+// MARK: - Hero card
+
 struct HeroCard: View {
-    let session: StudySession
+    let milestone: Milestone
     @Environment(\.modelContext) private var context
-    @Environment(\.requestSkip) private var requestSkip
+    @Environment(AppRouter.self) private var router
+
+    private var isNow: Bool { milestone.date <= Date().addingTimeInterval(30 * 60) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Up next")
-                .font(.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .opacity(0.85)
-            HStack(spacing: 14) {
-                Image(systemName: session.topic.systemImage)
-                    .font(.system(size: 34, weight: .semibold))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.topic.title).font(.title2.bold())
-                    Text("\(session.date.relativeDayTitle) · \(session.date.formatted(date: .omitted, time: .shortened)) · \(session.durationMinutes) min")
-                        .font(.subheadline)
-                        .opacity(0.9)
+            HStack {
+                Text(isNow ? "Now" : "Up next").font(.caption.weight(.bold)).textCase(.uppercase).opacity(0.85)
+                Spacer()
+                Text(milestone.kind.title).font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(.white.opacity(0.2), in: Capsule())
+            }
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: milestone.kind.symbol).font(.system(size: 30, weight: .semibold))
+                    .frame(width: 44)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(milestone.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    Text("\(milestone.date.relativeDayTitle) · \(milestone.date.shortTime) · \(milestone.durationMinutes) min")
+                        .font(.subheadline).opacity(0.9)
                 }
+            }
+            if let module = milestone.modules.first {
+                Text(module.drill).font(.callout).opacity(0.92).fixedSize(horizontal: false, vertical: true)
+            } else if milestone.kind == .review {
+                Text("I'll pick your weakest topic for this one.").font(.callout).opacity(0.92)
             }
             HStack(spacing: 10) {
                 Button {
-                    ScheduleEngine.markCompleted(session, context: context)
+                    PlanEngine.markStudied(milestone, context: context)
+                    router.ratingMilestoneID = milestone.id
                 } label: {
-                    Label("Mark done", systemImage: "checkmark")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                    Label("Studied", systemImage: "checkmark")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 11)
                         .background(Color.white, in: Capsule())
-                        .foregroundStyle(session.topic.color)
+                        .foregroundStyle(SectionStyle.color(milestone.sectionID))
                 }
                 .buttonStyle(.plain)
-
-                Button {
-                    requestSkip(session)
-                } label: {
+                Button { router.skipMilestoneID = milestone.id } label: {
                     Label("Skip", systemImage: "forward.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 11)
                         .background(Color.white.opacity(0.22), in: Capsule())
                         .foregroundStyle(Color.white)
                 }
                 .buttonStyle(.plain)
+                Button { router.focusedMilestoneID = milestone.id } label: {
+                    Image(systemName: "info").font(.headline).frame(width: 44, height: 44)
+                        .background(Color.white.opacity(0.22), in: Circle()).foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(.white)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [session.topic.color, session.topic.color.opacity(0.65)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-        )
+        .background(SectionStyle.gradient(milestone.sectionID), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: SectionStyle.color(milestone.sectionID).opacity(0.35), radius: 16, y: 8)
     }
 }
 
+// MARK: - Extra study
+
+struct ExtraStudyCard: View {
+    @Environment(\.modelContext) private var context
+    @Query private var progress: [ModuleProgress]
+    @State private var aiPick: StudyRecommendation?
+    @State private var asking = false
+    @State private var studying: StudyModule?
+
+    private var recommendation: StudyRecommendation? {
+        aiPick ?? Recommender.recommend(PlanEngine.snapshot(context))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Study something extra", systemImage: "plus.circle.fill").font(.headline)
+                Spacer()
+                if let r = recommendation { Pill(text: r.source, color: .secondary) }
+            }
+            if let r = recommendation, let module = r.module {
+                HStack(alignment: .top, spacing: 12) {
+                    SectionBadge(sectionID: r.sectionID, size: 40)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(module.title).font(.title3.weight(.semibold))
+                        Text(r.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                HStack {
+                    Button { studying = module } label: { Label("Study this now", systemImage: "play.fill") }
+                        .buttonStyle(.borderedProminent).tint(SectionStyle.color(r.sectionID))
+                    if AIService.isEnabled {
+                        Button {
+                            asking = true
+                            Task {
+                                aiPick = await LLMStudyAdvisor().recommendExtra(PlanEngine.snapshot(context))
+                                asking = false
+                            }
+                        } label: {
+                            if asking { ProgressView().controlSize(.small) } else { Label("Ask AI", systemImage: "sparkles") }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(asking)
+                    }
+                }
+                if !r.alternatives.isEmpty {
+                    HStack(spacing: 6) {
+                        Text("Also weak:").font(.caption).foregroundStyle(.secondary)
+                        ForEach(r.alternatives, id: \.self) { id in
+                            if let m = Curriculum.shared.module(id) {
+                                Button(m.title) { studying = m }.font(.caption).buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .sheet(item: $studying) { module in ExtraSessionSheet(module: module) }
+    }
+}
+
+/// An unscheduled session: the module's notes, a timer, and a rating at the end.
+struct ExtraSessionSheet: View {
+    let module: StudyModule
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var started = Date()
+    @State private var rating: Confidence?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ModuleContent(module: module)
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("When you're done").font(.headline)
+                            Spacer()
+                            Text(started, style: .timer).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        ConfidencePicker(selected: rating) { rating = $0 }
+                        Button {
+                            if let rating {
+                                let minutes = max(5, Int(Date().timeIntervalSince(started) / 60))
+                                PlanEngine.logExtra(moduleID: module.id, confidence: rating, minutes: minutes, context: context)
+                            }
+                            dismiss()
+                        } label: { Text("Log session").frame(maxWidth: .infinity) }
+                            .buttonStyle(.borderedProminent).controlSize(.large).disabled(rating == nil)
+                    }
+                    .card()
+                }
+                .pageColumn(680)
+            }
+            .background(Color.appBackground)
+            .navigationTitle("Extra session")
+            .inlineTitle()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 560, minHeight: 640)
+        #endif
+    }
+}
+
+// MARK: - Small views
+
 struct WeekDayCell: View {
     let day: Date
-    let sessions: [StudySession]
+    let milestones: [Milestone]
 
-    private var dotColor: Color {
-        if sessions.contains(where: { $0.status == .completed }) { return .green }
-        if sessions.contains(where: { $0.status == .skipped }) { return .orange }
-        if let planned = sessions.first(where: { $0.status == .planned }) { return planned.topic.color }
-        return Color.secondary.opacity(0.25)
+    private var color: Color {
+        if milestones.contains(where: { $0.status == .completed }) { return .green }
+        if milestones.contains(where: { $0.needsCheckIn() }) { return .orange }
+        if let m = milestones.first(where: { $0.status == .planned }) { return SectionStyle.color(m.sectionID) }
+        return Color.secondary.opacity(0.2)
     }
 
     var body: some View {
         let isToday = Calendar.current.isDateInToday(day)
         VStack(spacing: 6) {
-            Text(day.formatted(.dateTime.weekday(.narrow)))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(day.formatted(.dateTime.day()))
-                .font(.headline)
-            Circle().fill(dotColor).frame(width: 7, height: 7)
+            Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption).foregroundStyle(.secondary)
+            Text(day.formatted(.dateTime.day())).font(.headline)
+            Circle().fill(color).frame(width: 7, height: 7)
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .background(isToday ? Color.accentColor.opacity(0.12) : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(isToday ? Color.brand.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
-#Preview {
-    TodayView()
-        .modelContainer(for: StudySession.self, inMemory: true)
+struct SectionConfidenceCard: View {
+    let progress: [ModuleProgress]
+
+    var body: some View {
+        let averages = Recommender.sectionAverages(Dictionary(progress.map { ($0.moduleID, $0.confidence) }, uniquingKeysWith: { a, _ in a }))
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Confidence by section").font(.headline)
+            ForEach(Curriculum.shared.sections.filter { $0.examWeight > 0 }) { section in
+                let avg = averages[section.id]
+                HStack(spacing: 10) {
+                    SectionBadge(sectionID: section.id, size: 28)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(section.name).font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(avg.map { String(format: "%.1f / 4", $0) } ?? "Not rated")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        ProgressView(value: avg ?? 0, total: 4).tint(avg.map(ConfidenceStyle.color(average:)) ?? .secondary)
+                    }
+                }
+            }
+        }
+        .card()
+    }
+}
+
+enum StudyStreak {
+    /// Consecutive completed scheduled sessions, most recent first. A skip or a missed session ends the streak.
+    static func count(_ milestones: [Milestone], now: Date = Date()) -> Int {
+        let past = milestones.filter { !$0.isExtra && $0.status != .dropped && $0.date <= now }
+            .sorted { $0.date > $1.date }
+        var streak = 0
+        for m in past {
+            if m.status == .completed { streak += 1 }
+            else if m.endDate > now { continue }
+            else { break }
+        }
+        return streak
+    }
 }

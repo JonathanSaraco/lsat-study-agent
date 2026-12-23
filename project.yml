@@ -7,19 +7,34 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
+    MARKETING_VERSION: "2.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   LSATStudyAgent:
     type: application
     supportedDestinations: [iOS, macOS]
     sources: [LSATStudyAgent]
+    info:
+      path: LSATStudyAgent/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jsaraco.LSATStudyAgent
+            CFBundleURLSchemes: [lsatstudy]
+        BGTaskSchedulerPermittedIdentifiers: [com.jsaraco.LSATStudyAgent.refresh]
+        UIBackgroundModes: [fetch]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgent
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: LSAT Study
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: LSAT Study adds your study sessions to its own "LSAT Study" calendar and moves them when your plan changes.
+        INFOPLIST_KEY_NSCalendarsUsageDescription: LSAT Study adds your study sessions to its own "LSAT Study" calendar and moves them when your plan changes.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Used only if you point the AI tutor at a model running on your own computer, such as Ollama.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
@@ -27,6 +42,7 @@ targets:
         ENABLE_APP_SANDBOX: YES
         ENABLE_USER_SELECTED_FILES: readonly
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_RESOURCE_ACCESS_CALENDARS: YES
   LSATStudyAgentTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]
@@ -37,6 +53,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgentTests
         GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/LSATStudyAgent.app/Contents/MacOS/LSATStudyAgent
+        TEST_HOST[sdk=iphone*]: $(BUILT_PRODUCTS_DIR)/LSATStudyAgent.app/LSATStudyAgent
+        BUNDLE_LOADER: $(TEST_HOST)
 schemes:
   LSATStudyAgent:
     build:
