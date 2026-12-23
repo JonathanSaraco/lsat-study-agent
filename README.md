@@ -46,6 +46,14 @@ The tests cover the curriculum, plan building at many session counts, depth scal
 
 Debug launch arguments: `-seedDemo` creates a sample plan with history, and `-tab plan|guide|tutor|progress|settings` opens a tab.
 
+## Sharing the Mac app
+
+```bash
+scripts/build-mac-release.sh            # writes ~/Desktop/LSATStudy-<version>-mac.zip
+```
+
+This makes a Release build that runs on both Apple silicon and Intel Macs. It is ad-hoc signed and not notarized, so on the other Mac you unzip it, move it to Applications, open it once, then click **System Settings → Privacy & Security → Open Anyway**. For installs with no warning and auto-updates, use TestFlight, which needs a paid Apple Developer Program membership.
+
 ## Notes
 
 - Upgrading from v1 starts a fresh store (`LSATStudy-v2.store`). The old StudySession data isn't migrated.
