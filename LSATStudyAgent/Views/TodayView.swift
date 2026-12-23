@@ -21,9 +21,16 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    if !overdue.isEmpty { catchUpBanner }
                     if let m = unrated.last { rateBanner(m) }
-                    if let next { HeroCard(milestone: next) } else { finishedCard }
+                    if let current = overdue.last {
+                        HeroCard(milestone: current, checkIn: true)
+                        if overdue.count > 1 { moreCheckIns }
+                        if let next { upNextCard(next) }
+                    } else if let next {
+                        HeroCard(milestone: next)
+                    } else {
+                        finishedCard
+                    }
                     ExtraStudyCard()
                     weekStrip
                     if !progress.isEmpty { SectionConfidenceCard(progress: progress) }
@@ -94,21 +101,30 @@ struct TodayView: View {
 
     // MARK: Banners
 
-    private var catchUpBanner: some View {
+    private var moreCheckIns: some View {
         Button { showCheckIn = true } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.bubble.fill").font(.title2).foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(overdue.count == 1 ? "Did you study \(overdue[0].title)?" : "\(overdue.count) sessions need a check-in")
-                        .font(.headline)
-                    Text(overdue.count == 1 ? "Report it so I can adjust your plan." : "Report them so I can adjust your plan.").font(.subheadline).foregroundStyle(.secondary)
-                }
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(.orange)
+                Text("\(overdue.count - 1) earlier session\(overdue.count == 2 ? "" : "s") also need\(overdue.count == 2 ? "s" : "") a check-in")
+                    .font(.subheadline.weight(.medium))
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
             }
-            .card()
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    private func upNextCard(_ m: Milestone) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Up next").font(.caption.weight(.bold)).textCase(.uppercase).foregroundStyle(.secondary)
+            Button { router.focusedMilestoneID = m.id } label: {
+                MilestoneRow(milestone: m, showsDay: true)
+            }
+            .buttonStyle(.plain)
+        }
+        .card()
     }
 
     private func rateBanner(_ m: Milestone) -> some View {
@@ -177,15 +193,18 @@ struct TodayView: View {
 
 struct HeroCard: View {
     let milestone: Milestone
+    /// The session already happened and is waiting for "did you study it?".
+    var checkIn = false
     @Environment(\.modelContext) private var context
     @Environment(AppRouter.self) private var router
 
     private var isNow: Bool { milestone.date <= Date().addingTimeInterval(30 * 60) }
+    private var label: String { checkIn ? "Did you study this?" : (isNow ? "Now" : "Up next") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(isNow ? "Now" : "Up next").font(.caption.weight(.bold)).textCase(.uppercase).opacity(0.85)
+                Text(label).font(.caption.weight(.bold)).textCase(.uppercase).opacity(0.85)
                 Spacer()
                 Text(milestone.kind.title).font(.caption.weight(.semibold))
                     .padding(.horizontal, 8).padding(.vertical, 3)
