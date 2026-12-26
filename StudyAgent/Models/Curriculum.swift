@@ -1,33 +1,20 @@
 import Foundation
 import SwiftUI
 
-/// The LSAT corpus bundled as `LSATCurriculum.json`. This is the app's single source of truth for
-/// test structure, Canada notes and the study modules the planner schedules.
+/// Everything the app knows about a subject. The code has no subject built in: swap this file and the planner,
+/// guide, tutor and calendar follow. `Curriculum.json` is the bundled default, and Settings can import another.
+/// The format is documented in `docs/CURRICULUM_FORMAT.md`.
 struct Curriculum: Codable {
     var version: Int
+    var name: String                 // "AI Engineering"
+    var shortName: String            // used where space is tight, such as calendar event titles
+    var summary: String
     var lastReviewed: String
-    var disclaimer: String
+    var disclaimer: String?
+    var goal: StudyGoal
     var sources: [StudySource]
-    var formats: [ExamFormat]
-    var scoring: [String]
-    var writing: WritingInfo
-    var canada: [String]
-    var testDates: [OfficialTestDate]
+    var infoPages: [InfoPage]?
     var sections: [CurriculumSection]
-
-    // MARK: Loading
-
-    static let shared: Curriculum = {
-        do { return try load() } catch { fatalError("LSATCurriculum.json failed to load: \(error)") }
-    }()
-
-    static func load(bundle: Bundle = .main) throws -> Curriculum {
-        let bundles = [bundle, Bundle(for: BundleToken.self)]
-        guard let url = bundles.lazy.compactMap({ $0.url(forResource: "LSATCurriculum", withExtension: "json") }).first else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        return try JSONDecoder().decode(Curriculum.self, from: Data(contentsOf: url))
-    }
 
     // MARK: Lookup
 
@@ -44,16 +31,21 @@ struct Curriculum: Codable {
 
     func source(_ id: String) -> StudySource? { sources.first { $0.id == id } }
 
-    /// Modules that teach a skill (LR and RC), in curriculum order. Writing and test activities are scheduled separately.
-    var learningModules: [StudyModule] {
-        sections.filter { $0.examWeight > 0 }.flatMap { $0.units.flatMap(\.modules) }.filter { !$0.isRepeatable }
-            + [module("test.mindset")].compactMap { $0 }
+    /// Every module with a role, in curriculum order.
+    func modules(role: ModuleRole) -> [StudyModule] { allModules.filter { $0.activeRole == role } }
+
+    /// The module that drives a one-of-a-kind session, such as the checkpoint. Nil means the plan leaves that phase out.
+    func module(role: ModuleRole) -> StudyModule? { modules(role: role).first }
+
+    /// The repeatable practice module for a section, if it has one.
+    func practiceModule(in sectionID: String) -> StudyModule? {
+        section(sectionID)?.modules.first { $0.activeRole == .practice }
     }
 
-    /// The format that applies on a test date.
-    func format(for testDate: Date) -> ExamFormat? {
-        let day = Self.dayFormatter.string(from: testDate)
-        return formats.first { day >= $0.validFrom && ($0.validThrough.map { day <= $0 } ?? true) } ?? formats.last
+    /// Modules that teach something, weighted sections first. Projects, checkpoints and practice are scheduled separately.
+    var learningModules: [StudyModule] {
+        let teaches = { (s: CurriculumSection) in s.modules.filter { $0.activeRole == .learn && $0.tier != .activity } }
+        return sections.filter { $0.weight > 0 }.flatMap(teaches) + sections.filter { $0.weight <= 0 }.flatMap(teaches)
     }
 
     private var moduleIndex: [String: StudyModule] {
@@ -69,41 +61,110 @@ struct Curriculum: Codable {
     }()
 }
 
+// MARK: - Loading, importing and checking
+
+extension Curriculum {
+    /// The active curriculum: an imported one if there is one, otherwise the bundled default.
+    /// Written only from the main thread, by `install` and `restoreBundled`.
+    nonisolated(unsafe) private(set) static var shared: Curriculum = {
+        if let data = try? Data(contentsOf: importedURL), let imported = try? decode(data) { return imported }
+        do { return try loadBundled() } catch { fatalError("Curriculum.json failed to load: \(error)") }
+    }()
+
+    private static var importedURL: URL { URL.applicationSupportDirectory.appending(path: "ImportedCurriculum.json") }
+
+    static var isImported: Bool { FileManager.default.fileExists(atPath: importedURL.path) }
+
+    static func loadBundled(bundle: Bundle = .main) throws -> Curriculum {
+        let bundles = [bundle, Bundle(for: BundleToken.self)]
+        guard let url = bundles.lazy.compactMap({ $0.url(forResource: "Curriculum", withExtension: "json") }).first else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        return try decode(Data(contentsOf: url))
+    }
+
+    /// Decodes a curriculum and rejects one the planner couldn't use.
+    static func decode(_ data: Data) throws -> Curriculum {
+        let curriculum = try JSONDecoder().decode(Curriculum.self, from: data)
+        let problems = curriculum.problems()
+        guard problems.isEmpty else { throw CurriculumError.invalid(problems) }
+        return curriculum
+    }
+
+    /// Reads and checks a file the user picked, without changing anything yet.
+    static func read(from url: URL) throws -> Curriculum {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try decode(Data(contentsOf: url))
+    }
+
+    /// Makes `curriculum` the active one. The caller resets the plan, because module IDs won't match.
+    static func install(_ curriculum: Curriculum) throws {
+        try FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(curriculum).write(to: importedURL, options: .atomic)
+        shared = curriculum
+    }
+
+    static func restoreBundled() throws {
+        let bundled = try loadBundled()
+        if isImported { try FileManager.default.removeItem(at: importedURL) }
+        shared = bundled
+    }
+
+    /// Mistakes that would break planning, in words the person editing the file can act on.
+    func problems() -> [String] {
+        var found: [String] = []
+        let sectionIDs = sections.map(\.id)
+        if Set(sectionIDs).count != sectionIDs.count { found.append("Two sections share an id.") }
+        if !sections.contains(where: { $0.weight > 0 }) { found.append("At least one section needs a weight above 0.") }
+        if !learningModules.contains(where: { $0.tier == .core && (section($0.sectionID)?.weight ?? 0) > 0 }) {
+            found.append("At least one weighted section needs a core module to learn.")
+        }
+        var seen = Set<String>()
+        for section in sections {
+            for m in section.modules {
+                if !seen.insert(m.id).inserted { found.append("The module id \"\(m.id)\" is used twice.") }
+                if m.sectionID != section.id { found.append("The module id \"\(m.id)\" must start with \"\(section.id).\"") }
+                if m.minutes <= 0 { found.append("\"\(m.id)\" needs minutes above 0.") }
+                for r in m.resources ?? [] where r.url != nil && r.link == nil {
+                    found.append("\"\(m.id)\" has a link that isn't a web address, \"\(r.url ?? "")\".")
+                }
+                for s in m.sources where source(s) == nil { found.append("\"\(m.id)\" lists an unknown source, \"\(s)\".") }
+            }
+        }
+        return found
+    }
+}
+
+enum CurriculumError: LocalizedError {
+    case invalid([String])
+
+    var errorDescription: String? {
+        switch self {
+        case .invalid(let problems):
+            let more = problems.count > 3 ? "\n…and \(problems.count - 3) more." : ""
+            return "This curriculum can't be used yet:\n" + problems.prefix(3).joined(separator: "\n") + more
+        }
+    }
+}
+
 private final class BundleToken {}
 
-struct StudySource: Codable, Identifiable, Hashable {
-    var id: String
+// MARK: - Parts of a curriculum
+
+/// What the plan works back from: an exam, an interview, a certification or a date you pick.
+struct StudyGoal: Codable, Hashable {
+    /// Completes "42 days to …", such as "your exam" or "your interview goal".
     var name: String
-    var kind: String
-    var url: String?
-    var note: String
+    /// Label for the day itself, such as "Exam day".
+    var dayTitle: String
+    var dateNote: String?
+    /// Optional fixed dates to offer in the picker.
+    var dates: [GoalDate]?
 }
 
-struct ExamFormat: Codable, Identifiable {
-    struct Section: Codable, Hashable {
-        var name: String
-        var minutes: Int
-        var questions: String
-        var scored: Bool
-    }
-    var id: String
-    var name: String
-    var validFrom: String
-    var validThrough: String?
-    var summary: String
-    var sections: [Section]
-    var breaks: String
-    var totalMinutes: Int
-    var notes: [String]
-}
-
-struct WritingInfo: Codable {
-    var name: String
-    var summary: String
-}
-
-struct OfficialTestDate: Codable, Identifiable, Hashable {
-    var date: String
+struct GoalDate: Codable, Identifiable, Hashable {
+    var date: String                 // yyyy-MM-dd
     var label: String
     var note: String
     var id: String { date }
@@ -115,12 +176,31 @@ struct OfficialTestDate: Codable, Identifiable, Hashable {
     }
 }
 
+struct StudySource: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var kind: String                 // any heading: "Book", "Course", "Paper"…
+    var url: String?
+    var note: String
+}
+
+/// A page of background notes shown in the study guide.
+struct InfoPage: Codable, Identifiable, Hashable {
+    var title: String
+    var subtitle: String
+    var symbol: String
+    var items: [String]
+    var id: String { title }
+}
+
 struct CurriculumSection: Codable, Identifiable, Hashable {
     var id: String
     var name: String
     var shortName: String
     var symbol: String
-    var examWeight: Double
+    var color: String?               // "#5C59F2"; a palette colour is used when missing
+    /// Share of the goal, 0...1. Sections above 0 are interleaved in proportion to it.
+    var weight: Double
     var summary: String
     var units: [CurriculumUnit]
 
@@ -150,36 +230,96 @@ enum ModuleTier: String, Codable, CaseIterable, Comparable {
     static func < (a: ModuleTier, b: ModuleTier) -> Bool { a.rank < b.rank }
 }
 
+/// How the planner uses a module. Leave it out for ordinary topics.
+enum ModuleRole: String, Codable, CaseIterable {
+    case learn               // a topic, studied once and brought back if it's shaky
+    case practice            // a repeatable drill for its section
+    case project             // something you make: an essay, a design, a build
+    case checkpoint          // a repeatable full test of yourself: a practice exam, a mock interview
+    case checkpointReview    // going over the last checkpoint
+    case wrapUp              // light final preparation
+}
+
+/// Something to learn a topic from: one video, article, book chapter or practice set.
+struct LearningResource: Codable, Hashable {
+    enum Kind: String, Codable, CaseIterable {
+        case watch, read, book, practice
+
+        var symbol: String {
+            switch self {
+            case .watch: "play.rectangle.fill"
+            case .read: "doc.text"
+            case .book: "book.closed.fill"
+            case .practice: "pencil.and.list.clipboard"
+            }
+        }
+    }
+
+    var kind: Kind
+    var title: String
+    var by: String?
+    var url: String?
+    var minutes: Int?
+    var note: String?
+
+    /// Only web links are opened, because a curriculum can come from anywhere.
+    var link: URL? {
+        guard let url = url.flatMap(URL.init(string:)), let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme), url.host() != nil else { return nil }
+        return url
+    }
+
+    /// "Andrej Karpathy · 2 hr 26 min"
+    var detail: String {
+        let length = minutes.map { $0 < 60 ? "\($0) min" : "\($0 / 60) hr" + ($0 % 60 == 0 ? "" : " \($0 % 60) min") }
+        return [by, length].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
 struct StudyModule: Codable, Identifiable, Hashable {
     var id: String
     var title: String
     var summary: String
     var tier: ModuleTier
+    var role: ModuleRole?
     var minutes: Int
     var weight: Int
     var frequency: String?
-    var repeatable: Bool?
     var concepts: [String]
     var strategies: [String]
     var traps: [String]
     var drill: String
     var sources: [String]
+    /// What to learn it from, best starting point first.
+    var resources: [LearningResource]?
 
-    var isRepeatable: Bool { repeatable ?? false }
+    var activeRole: ModuleRole { role ?? .learn }
+    var isRepeatable: Bool { [.practice, .checkpoint, .checkpointReview].contains(activeRole) }
     var sectionID: String { String(id.split(separator: ".").first ?? "") }
 }
 
 // MARK: - Visual identity per section
 
 enum SectionStyle {
+    /// Used in section order when the curriculum doesn't set a colour.
+    static let palette: [Color] = [
+        Color(red: 0.36, green: 0.35, blue: 0.95),      // indigo
+        Color(red: 0.05, green: 0.62, blue: 0.62),      // teal
+        Color(red: 0.93, green: 0.55, blue: 0.13),      // amber
+        Color(red: 0.90, green: 0.27, blue: 0.36),      // rose
+        Color(red: 0.23, green: 0.60, blue: 0.33),      // green
+        Color(red: 0.62, green: 0.33, blue: 0.80)       // purple
+    ]
+
     static func color(_ sectionID: String) -> Color {
-        switch sectionID {
-        case "lr": Color(red: 0.36, green: 0.35, blue: 0.95)      // indigo
-        case "rc": Color(red: 0.05, green: 0.62, blue: 0.62)      // teal
-        case "aw": Color(red: 0.93, green: 0.55, blue: 0.13)      // amber
-        case "test": Color(red: 0.90, green: 0.27, blue: 0.36)    // rose
-        default: .gray
-        }
+        guard let index = Curriculum.shared.sections.firstIndex(where: { $0.id == sectionID }) else { return .brand }
+        return Curriculum.shared.sections[index].color.flatMap(parse) ?? palette[index % palette.count]
+    }
+
+    private static func parse(_ hex: String) -> Color? {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count == 6, let v = UInt32(digits, radix: 16) else { return nil }
+        return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 
     static func gradient(_ sectionID: String) -> LinearGradient {

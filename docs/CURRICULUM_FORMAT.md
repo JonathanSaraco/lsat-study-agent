@@ -1,108 +1,68 @@
-# LSAT Study Guide (2027, with Canada notes)
+# Curriculum format
 
-The app's data source is [`LSATStudyAgent/Resources/LSATCurriculum.json`](../LSATStudyAgent/Resources/LSATCurriculum.json). This page summarizes it. Edit the JSON to change what the app schedules: every module there can become a calendar session.
+A curriculum is one JSON file. The bundled one is [`StudyAgent/Resources/Curriculum.json`](../StudyAgent/Resources/Curriculum.json). To study something else, write a file in this format and choose **Settings → Import a curriculum…**. The app checks it first and tells you what's wrong if it can't be used. Switching starts a new plan and deletes the old one's history.
 
-Last reviewed: December 23, 2026.
+## Smallest useful file
 
-## 1. The test in 2027
+```json
+{
+  "version": 1,
+  "name": "Conversational Spanish",
+  "shortName": "Spanish",
+  "summary": "Enough Spanish to get by on a trip.",
+  "lastReviewed": "2026-12-26",
+  "goal": { "name": "your trip", "dayTitle": "Departure day" },
+  "sources": [],
+  "sections": [
+    {
+      "id": "speak", "name": "Speaking", "shortName": "Speak", "symbol": "bubble.left", "weight": 1,
+      "summary": "Everyday conversation.",
+      "units": [
+        {
+          "id": "speak-basics", "name": "Basics", "summary": "First conversations.",
+          "modules": [
+            {
+              "id": "speak.greetings", "title": "Greetings", "summary": "Meeting people.",
+              "tier": "core", "minutes": 30, "weight": 5,
+              "concepts": ["Formal and informal"], "strategies": ["Say it out loud."], "traps": ["Translating word for word."],
+              "drill": "Introduce yourself five ways.", "sources": [],
+              "resources": [
+                { "kind": "watch", "title": "Greetings for beginners", "by": "A channel you like", "url": "https://example.com/greetings", "minutes": 12 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
 
-Two formats are in use during 2027. **Which one you write depends on your test date.**
+## Fields worth knowing
 
-| | Through June 2027 | August 2027 onward |
-|---|---|---|
-| Sections | 4 × 35 min: LR, LR, RC, plus one unscored LR or RC section | 3 sections: **RC (52 min, 6 passages)**, then **LR (45 min)**, then **LR (45 min)** |
-| Order | Varies | Fixed: RC first |
-| Unscored questions | A whole unscored section | Embedded in every section (2 RC passages, 7 questions per LR section) |
-| Breaks | One 10-min break after section 2 | Two 10-min breaks |
-| Scored questions | 27 RC + 50 LR = 77 | Same: 27 RC + 50 LR = 77 |
-| Score | 120–180 | 120–180 (LSAC says scores stay comparable) |
-
-- **Logic Games (Analytical Reasoning) is gone.** It was removed in August 2024.
-- **Logical Reasoning is about two-thirds of your score.** The plan weights it about 2:1 over RC.
-- **Pacing is the same in both formats:** about 1:24 per LR question and about 8.5 minutes per RC passage.
-- **New-format strategy:** practise 45- and 52-minute sections for stamina. Because you can't tell which questions are unscored, don't let one brutal passage or question wreck a section.
-- **LSAT Argumentative Writing** is a 50-minute essay taken separately, online: 15 minutes of guided prewriting, then 35 minutes of writing. It's unscored, but you must complete it to see your score, and schools read it. It opens 8 days before each test.
-
-## 2. Canada specifics
-
-- It's the same LSAT as in the US, administered by LSAC.
-- **Testing is in person:** after June 2026, almost everyone tests at a test centre. Remote testing is an exception, for example for some accommodations or if you live more than 180 miles or 3 hours' drive from a centre. Remote testers can only test on the Friday of the window.
-- **Quebec:** there is no in-person LSAT in Quebec because of Bill 96. Plan to travel to a centre or check whether you qualify for remote testing.
-- **French programs** generally don't require the LSAT (for example uOttawa's French common law and civil law programs, and McGill's BCL/JD).
-- **Highest score vs. average:** schools differ. For example, TMU uses your highest score, while McGill and Alberta use your average. **If your schools average your scores, your first attempt counts. Don't write it as a trial run.**
-- **Deadlines:** OLSAS (Ontario) applications are typically due November 1. Check each school's last accepted LSAT date (often January or February before entry).
-
-2027 dates: January 13–16, February 12–13, April, June 9–12 (the last four-section test), then August onward in the new format. Confirm all dates on lsac.org.
-
-## 3. How the study plan is built
-
-The curriculum is broken into **59 modules** in four tiers. The planner fits them to the number of sessions you have between your start date and your test date.
-
-| Tier | What's in it | When it's scheduled |
-|---|---|---|
-| **Core** (26) | Foundations and the highest-frequency question types | Always. If sessions are short, several core modules share a session |
-| **Extended** (19) | Less frequent types, genres, conditional chains, mindset | When there's room after core |
-| **Deep dive** (7) | The hardest LR questions, dense passages, statistics, rare types | Long runways only |
-| **Activity** | Practice tests, blind review, taper, logistics | A fixed share of the plan |
-
-Plan shape (more sessions means more depth):
-
-1. **Diagnostic practice test** (15+ sessions)
-2. **Learn phase:** core first, then extended and deep. LR and RC alternate about 2:1.
-3. **Test phase:** about 10% of sessions are full practice tests, each followed by blind review. The rest of learning is spread between them, with Argumentative Writing practice near the end.
-4. **Filler** (very long runways): timed LR and RC sets, plus targeted reviews of your weakest topic.
-5. **Final taper** and test-day logistics.
-
-Depth labels:
-
-| Depth | Meaning |
+| Field | Meaning |
 |---|---|
-| **Condensed** | Not enough sessions to give each core topic its own session |
-| **Core** | Every core topic gets a session |
-| **Standard** | Core plus some extended topics |
-| **Comprehensive** | All core and extended topics |
-| **Mastery** | Everything, plus extra drilling |
+| `goal.name` | Completes "42 days to …". |
+| `goal.dates` | Optional fixed dates to pick from: `date` (yyyy-MM-dd), `label`, `note`. |
+| `sections[].weight` | Share of the goal. Sections above 0 alternate in proportion to it. Use 0 for supporting material. |
+| `sections[].color` | Optional hex colour, such as `"#5C59F2"`. |
+| `sections[].symbol` | Any SF Symbol name. |
+| `modules[].id` | Must be unique and start with the section's id and a dot. |
+| `modules[].tier` | `core` is always scheduled, `extended` and `deep` as time allows. Use `activity` for things you don't rate as topics. |
+| `modules[].weight` | 1 to 5. Breaks ties when picking what to review. |
+| `modules[].role` | How the planner uses it. See below. |
+| `modules[].resources` | What to learn the topic from, best starting point first. `kind` is `watch`, `read`, `book` or `practice`. `title` is required. `by`, `url`, `minutes` and `note` are optional. Links must be http or https. |
+| `infoPages` | Optional background pages for the study guide: `title`, `subtitle`, `symbol`, `items`. |
 
-**Skips:** a skipped session moves to your next slot and everything after it shifts by one. If that pushes past test day, the lowest-priority optional sessions are trimmed first (filler, then deep, then extended). Core sessions are combined, never dropped.
+## Roles
 
-**Confidence:** rate each session from 1 (Lost) to 4 (Nailed it). A rating of Lost or Shaky adds a spaced review about four sessions later. "Study something extra" suggests the weakest topic in your least-confident section.
+| Role | What the planner does |
+|---|---|
+| *(left out)* or `learn` | A topic. Studied once, and brought back if you rate it Lost or Shaky. |
+| `practice` | A repeatable drill, one per section. Fills spare sessions, shared out by section weight. |
+| `project` | Something you make. Each gets a session in the second half of the plan. |
+| `checkpoint` | A full test of yourself, such as a practice exam. The first one is used as the baseline. |
+| `checkpointReview` | Scheduled after every checkpoint. |
+| `wrapUp` | The light session at the end. |
 
-## 4. Section breakdown
-
-### Logical Reasoning (about 65% of your score)
-
-**Foundations:** anatomy of a question · argument structure · conditional logic I (core) and II · quantifiers · causal reasoning · the flaw catalog · answer-choice elimination · numbers and evidence
-
-**Assumption family:** necessary assumption · sufficient assumption · strengthen · weaken · flaw (the most common type, roughly 6–10 per test) · evaluate · principle (justify)
-
-**Structure family:** main conclusion · role of a statement · method · parallel reasoning · parallel flaw · point at issue
-
-**Inference family:** must be true · most strongly supported · cannot be true / EXCEPT · principle (apply) · paradox · complete the argument
-
-**Performance:** pacing and section strategy · the hardest questions · timed mixed sets
-
-### Reading Comprehension (about 35% of your score)
-
-**Reading fundamentals:** active reading and passage mapping · passage structure and purpose · viewpoints and tone · digital highlighting · dense passages
-
-**Question types:** main point and purpose · detail · inference (the most common) · attitude · function and organization · meaning in context · application and analogy · strengthen, weaken and principle · comparative passages
-
-**Genres:** law · science · humanities · social science
-
-**Performance:** pacing and passage order · timed sets
-
-### Argumentative Writing
-
-Format and prewriting · essay structure · a timed practice prompt
-
-### Test simulation
-
-Full practice test (LawHub) · blind review · stamina and mindset · test-day logistics · final taper
-
-## 5. Sources the corpus draws on
-
-- **Official:** LSAC (format, dates, Canada policy) and **LawHub** (the only real questions; new-format practice tests are expected in February 2027)
-- **Books:** *The LSAT Trainer* (Kim), *PowerScore LR Bible* and *RC Bible*, *Manhattan Prep LSAT* LR and RC, *The Loophole in LSAT Logical Reasoning* (Cassidy)
-- **Courses:** 7Sage (explanations, blind review), LSAT Lab (adaptive drilling), LSAT Demon / Thinking LSAT, Blueprint
-
-Question-type frequencies are approximate ranges from prep-industry analyses of recent PrepTests. They are not LSAC figures.
+Only `learn` modules are required. If a role is missing, the plan leaves that phase out.

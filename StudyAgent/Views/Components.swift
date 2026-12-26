@@ -137,10 +137,10 @@ struct SkipSheet: View {
         guard let settings = PlanSettings.load() else { return "" }
         let later = PlanEngine.planned(context).filter { $0.id != milestone.id && $0.date >= milestone.date }.count
         let next = PlanGenerator.slots(for: settings, after: max(milestone.date, Date())).first
-        guard let next else { return "There are no study sessions left before your test, so this one will be trimmed." }
+        guard let next else { return "There are no study sessions left before your goal date, so this one will be trimmed." }
         return "\(milestone.title) moves to \(next.relativeDayTitle) at \(next.shortTime). "
             + (later > 0 ? "The \(later) session\(later == 1 ? "" : "s") after it each move one session later. " : "")
-            + "If that runs past your test date, the lowest-priority optional sessions get trimmed."
+            + "If that runs past your goal date, the lowest-priority optional sessions get trimmed."
     }
 
     var body: some View {
@@ -216,7 +216,7 @@ struct MilestoneDetailView: View {
                     }
                     .controlSize(.large)
                 }
-                if milestone.modules.isEmpty {
+                if milestone.kind == .review && milestone.modules.isEmpty {
                     Text("A targeted review. The app picks your weakest topic shortly before the session.")
                         .foregroundStyle(.secondary).card()
                 }
@@ -243,6 +243,11 @@ struct ModuleSummaryCard: View {
                 Pill(text: module.tier.title, color: SectionStyle.color(module.sectionID))
             }
             Text(module.summary).foregroundStyle(.secondary)
+            if let resources = module.resources, !resources.isEmpty {
+                Text("Learn it here").font(.subheadline.weight(.semibold))
+                ResourceList(resources: resources)
+                Divider()
+            }
             Label(module.drill, systemImage: "figure.run").font(.callout)
             NavigationLink { ModuleDetailView(module: module) } label: {
                 Label("Open in study guide", systemImage: "book")

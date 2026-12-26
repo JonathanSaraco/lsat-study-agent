@@ -39,7 +39,7 @@ struct MenuBarView: View {
                 }
             }
             Divider()
-            Button("Open LSAT Study") {
+            Button("Open Study Agent") {
                 openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
             }

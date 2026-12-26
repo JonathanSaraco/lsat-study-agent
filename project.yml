@@ -1,4 +1,4 @@
-name: LSATStudyAgent
+name: StudyAgent
 options:
   bundleIdPrefix: com.jsaraco
   deploymentTarget:
@@ -10,30 +10,30 @@ settings:
     MARKETING_VERSION: "2.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
-  LSATStudyAgent:
+  StudyAgent:
     type: application
     supportedDestinations: [iOS, macOS]
-    sources: [LSATStudyAgent]
+    sources: [StudyAgent]
     info:
-      path: LSATStudyAgent/Info.plist
+      path: StudyAgent/Info.plist
       properties:
         CFBundleURLTypes:
-          - CFBundleURLName: com.jsaraco.LSATStudyAgent
-            CFBundleURLSchemes: [lsatstudy]
-        BGTaskSchedulerPermittedIdentifiers: [com.jsaraco.LSATStudyAgent.refresh]
+          - CFBundleURLName: com.jsaraco.StudyAgent
+            CFBundleURLSchemes: [studyagent]
+        BGTaskSchedulerPermittedIdentifiers: [com.jsaraco.StudyAgent.refresh]
         UIBackgroundModes: [fetch]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgent
+        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.StudyAgent
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: LSAT Study
+        INFOPLIST_KEY_CFBundleDisplayName: Study Agent
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: LSAT Study adds your study sessions to its own "LSAT Study" calendar and moves them when your plan changes.
-        INFOPLIST_KEY_NSCalendarsUsageDescription: LSAT Study adds your study sessions to its own "LSAT Study" calendar and moves them when your plan changes.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: Study Agent adds your study sessions to its own "Study Agent" calendar and moves them when your plan changes.
+        INFOPLIST_KEY_NSCalendarsUsageDescription: Study Agent adds your study sessions to its own "Study Agent" calendar and moves them when your plan changes.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Used only if you point the AI tutor at a model running on your own computer, such as Ollama.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -43,26 +43,29 @@ targets:
         ENABLE_USER_SELECTED_FILES: readonly
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
         ENABLE_RESOURCE_ACCESS_CALENDARS: YES
-  LSATStudyAgentTests:
+  StudyAgentTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]
-    sources: [LSATStudyAgentTests]
+    sources:
+      - StudyAgentTests
+      - path: curricula
+        buildPhase: resources
     dependencies:
-      - target: LSATStudyAgent
+      - target: StudyAgent
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.LSATStudyAgentTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.jsaraco.StudyAgentTests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/LSATStudyAgent.app/Contents/MacOS/LSATStudyAgent
-        TEST_HOST[sdk=iphone*]: $(BUILT_PRODUCTS_DIR)/LSATStudyAgent.app/LSATStudyAgent
+        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/StudyAgent.app/Contents/MacOS/StudyAgent
+        TEST_HOST[sdk=iphone*]: $(BUILT_PRODUCTS_DIR)/StudyAgent.app/StudyAgent
         BUNDLE_LOADER: $(TEST_HOST)
 schemes:
-  LSATStudyAgent:
+  StudyAgent:
     build:
       targets:
-        LSATStudyAgent: all
+        StudyAgent: all
     run:
       config: Debug
     test:
       config: Debug
-      targets: [LSATStudyAgentTests]
+      targets: [StudyAgentTests]

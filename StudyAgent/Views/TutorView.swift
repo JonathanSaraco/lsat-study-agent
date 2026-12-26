@@ -8,7 +8,7 @@ struct TutorView: View {
     @Query(sort: \TutorThread.updatedAt, order: .reverse) private var threads: [TutorThread]
     @AppStorage(AIKey.enabled) private var aiEnabled = false
     @State private var composing = false
-    @State private var path: [UUID] = []
+    @State private var path = NavigationPath()
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -18,9 +18,9 @@ struct TutorView: View {
                         HStack(spacing: 14) {
                             Image(systemName: "questionmark.bubble.fill").font(.title).foregroundStyle(Color.brand)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Why did I get this wrong?").font(.headline)
-                                Text(aiEnabled ? "Paste or snap the question, say what you chose, and talk it through."
-                                     : "AI is off. You'll get a checklist for the question type instead.")
+                                Text("What did I miss?").font(.headline)
+                                Text(aiEnabled ? "Paste or snap the problem, say what you answered, and talk it through."
+                                     : "AI is off. You'll get a checklist for the topic instead.")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -40,7 +40,7 @@ struct TutorView: View {
                         ForEach(threads) { t in
                             NavigationLink(value: t.id) {
                                 HStack(spacing: 12) {
-                                    SectionBadge(sectionID: t.module?.sectionID ?? "lr", size: 32)
+                                    SectionBadge(sectionID: t.module?.sectionID ?? "", size: 32)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(t.title).font(.body.weight(.medium)).lineLimit(1)
                                         Text("\(t.turns.count) messages · \(t.updatedAt.formatted(.relative(presentation: .named)))")
@@ -65,7 +65,7 @@ struct TutorView: View {
             .sheet(isPresented: $composing) {
                 TutorComposer(initialModuleID: router.tutorDraftModuleID) { thread in
                     composing = false
-                    if let thread { path = [thread.id] }
+                    if let thread { path = NavigationPath([thread.id]) }
                 }
             }
             .onAppear {
@@ -87,44 +87,41 @@ struct TutorComposer: View {
     @State private var photo: PhotosPickerItem?
     @State private var showOffline = false
 
-    private let letters = ["A", "B", "C", "D", "E"]
-    private var typeOptions: [StudyModule] {
-        let questionUnits = ["lr-assumption", "lr-structure", "lr-inference", "rc-questions"]
-        return Curriculum.shared.sections.flatMap(\.units).filter { questionUnits.contains($0.id) }.flatMap(\.modules)
+    private var topicSections: [(name: String, modules: [StudyModule])] {
+        Curriculum.shared.sections
+            .map { section in (name: section.name, modules: section.modules.filter { $0.activeRole == .learn }) }
+            .filter { !$0.modules.isEmpty }
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Question type") {
-                    Picker("Type", selection: $q.moduleID) {
+                Section("Topic") {
+                    Picker("Topic", selection: $q.moduleID) {
                         Text("Not sure").tag(String?.none)
-                        ForEach(typeOptions) { Text($0.title).tag(String?.some($0.id)) }
+                        ForEach(topicSections, id: \.name) { section in
+                            Section(section.name) {
+                                ForEach(section.modules) { Text($0.title).tag(String?.some($0.id)) }
+                            }
+                        }
                     }
                 }
                 Section {
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label(q.images.isEmpty ? "Attach a screenshot or photo" : "Screenshot attached ✓", systemImage: "camera.viewfinder")
                     }
-                    TextField("Stimulus or passage", text: $q.stimulus, axis: .vertical).lineLimit(4...12)
-                    TextField("Question stem", text: $q.stem, axis: .vertical).lineLimit(1...4)
-                    TextField("Answer choices (A) … (E)", text: $q.choices, axis: .vertical).lineLimit(3...10)
+                    TextField("Passage, code, problem or notes", text: $q.material, axis: .vertical).lineLimit(4...12)
+                    TextField("Question", text: $q.question, axis: .vertical).lineLimit(1...4)
+                    TextField("Answer choices, if there are any", text: $q.choices, axis: .vertical).lineLimit(1...10)
                 } header: {
                     Text("The question")
                 } footer: {
                     Text("Paste the text, or attach a screenshot. Text is cheaper to send than images.")
                 }
                 Section("Answers") {
-                    Picker("I chose", selection: $q.chosen) {
-                        ForEach(letters, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    Picker("Correct answer", selection: $q.correct) {
-                        Text("?").tag("")
-                        ForEach(letters, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    TextField("Why you picked it (optional, helps a lot)", text: $q.reasoning, axis: .vertical)
+                    TextField("Your answer", text: $q.answer, axis: .vertical).lineLimit(1...6)
+                    TextField("Correct answer, if you know it", text: $q.correct, axis: .vertical).lineLimit(1...6)
+                    TextField("How you got there (optional, helps a lot)", text: $q.reasoning, axis: .vertical)
                 }
                 if showOffline {
                     ForEach(TutorService.offlineCoach(moduleID: q.moduleID), id: \.heading) { block in
@@ -135,7 +132,7 @@ struct TutorComposer: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("What did I miss?")
+            .navigationTitle("Ask the tutor")
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { router.tutorDraftModuleID = nil; onDone(nil) } }
@@ -147,7 +144,6 @@ struct TutorComposer: View {
                 }
             }
             .onAppear {
-                if q.chosen.isEmpty { q.chosen = "A" }
                 if q.moduleID == nil { q.moduleID = initialModuleID }
             }
             .onChange(of: photo) { _, item in

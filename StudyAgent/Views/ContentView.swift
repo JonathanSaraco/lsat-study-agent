@@ -176,7 +176,7 @@ struct CheckInSheet: View {
     private func status(_ m: Milestone) -> String {
         switch m.status {
         case .completed: m.confidenceLevel.map { "Done · \($0.title)" } ?? "Done"
-        case .dropped: "Trimmed to fit before your test"
+        case .dropped: "Trimmed to fit before your goal date"
         case .planned: m.needsCheckIn() ? "\(m.date.relativeDayTitle) · \(m.date.shortTime)"
             : "Moved to \(m.date.relativeDayTitle) · \(m.date.shortTime)"
         }

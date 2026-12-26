@@ -34,7 +34,7 @@ enum StudyFrequency: String, Codable, CaseIterable, Identifiable {
 
 /// The user's plan inputs. Stored as JSON in UserDefaults.
 struct PlanSettings: Codable, Equatable {
-    var testDate: Date
+    var goalDate: Date
     var startDate: Date
     var frequency: StudyFrequency
     var weekdays: Set<Int>
@@ -44,9 +44,9 @@ struct PlanSettings: Codable, Equatable {
     static var `default`: PlanSettings {
         let cal = Calendar.current
         let fallback = cal.date(byAdding: .day, value: 90, to: Date()) ?? Date()
-        let upcoming = Curriculum.shared.testDates.compactMap(\.value)
+        let upcoming = (Curriculum.shared.goal.dates ?? []).compactMap(\.value)
             .first { $0 > (cal.date(byAdding: .day, value: 45, to: Date()) ?? Date()) }
-        return PlanSettings(testDate: upcoming ?? fallback, startDate: cal.startOfDay(for: Date()),
+        return PlanSettings(goalDate: upcoming ?? fallback, startDate: cal.startOfDay(for: Date()),
                             frequency: .fivePerWeek, weekdays: StudyFrequency.fivePerWeek.defaultWeekdays,
                             startMinutes: 19 * 60, sessionMinutes: 60)
     }

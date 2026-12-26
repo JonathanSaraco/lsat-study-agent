@@ -21,7 +21,7 @@ struct AnthropicProvider: LLMProvider {
     /// Prices are USD per million tokens, from Anthropic's pricing as of December 2026.
     static let models: [ModelOption] = [
         .init(id: "claude-opus-5-6", name: "Claude Opus 5.6", inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.20,
-              note: "Most capable. Best for the hardest LR explanations. Requires 30-day data retention on your API account.",
+              note: "Most capable. Best for the hardest explanations. Requires 30-day data retention on your API account.",
               supportsFallbacks: true),
         .init(id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.10,
               note: "Strong reasoning at half the price of Opus.", supportsFallbacks: true),

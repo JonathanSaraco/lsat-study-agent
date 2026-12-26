@@ -34,12 +34,12 @@ enum PlanEngine {
 
     static func snapshot(_ context: ModelContext, now: Date = Date()) -> ProgressSnapshot {
         let progress = progress(context)
-        let testDate = PlanSettings.load()?.testDate ?? now
+        let goalDate = PlanSettings.load()?.goalDate ?? now
         return ProgressSnapshot(
             confidence: Dictionary(progress.map { ($0.moduleID, $0.confidence) }, uniquingKeysWith: { a, _ in a }),
             lastStudied: Dictionary(progress.map { ($0.moduleID, $0.lastStudied) }, uniquingKeysWith: { a, _ in a }),
             upcomingModuleIDs: planned(context).filter { $0.date > now }.flatMap(\.moduleIDs),
-            daysToTest: max(0, Calendar.current.dateComponents([.day], from: now, to: testDate).day ?? 0)
+            daysToGoal: max(0, Calendar.current.dateComponents([.day], from: now, to: goalDate).day ?? 0)
         )
     }
 
@@ -114,9 +114,10 @@ enum PlanEngine {
     // MARK: Skipping
 
     /// Skips a milestone: it moves to the next study slot and everything after it shifts one slot later.
-    /// If that pushes past the test date, the lowest-priority optional sessions are trimmed.
+    /// If that pushes past the goal date, the lowest-priority optional sessions are trimmed.
     static func skip(_ milestone: Milestone, reason: String = "", context: ModelContext, now: Date = Date()) {
         guard milestone.status == .planned, !milestone.isExtra, let settings = PlanSettings.load() else { return }
+        let scheduledFor = milestone.date
         let future = planned(context).filter { $0.id != milestone.id && $0.date >= milestone.date }
         let chain = [milestone] + future
         let slots = freeSlots(settings, context: context, now: now, after: max(milestone.date, now))
@@ -124,7 +125,8 @@ enum PlanEngine {
 
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         milestone.skipCount += 1
-        context.insert(SkipRecord(milestone: milestone, reason: trimmed.isEmpty ? "No reason given" : trimmed,
+        context.insert(SkipRecord(milestone: milestone, scheduledFor: scheduledFor,
+                                  reason: trimmed.isEmpty ? "No reason given" : trimmed,
                                   movedTo: milestone.status == .planned ? milestone.date : nil))
         try? context.save()
         PlanCoordinator.changed(context)
@@ -138,8 +140,8 @@ enum PlanEngine {
         let review = Milestone(date: now, durationMinutes: settings.sessionMinutes, kind: .review, moduleIDs: [moduleID],
                                title: "Review: \(module.title)", priority: PlanGenerator.Priority.extended)
         context.insert(review)
-        // Keep the review ahead of the final practice test and taper.
-        let tail = future.lastIndex { $0.kind == .fullTest || $0.kind == .taper } ?? future.count
+        // Keep the review ahead of the final checkpoint and wrap-up.
+        let tail = future.lastIndex { $0.kind == .checkpoint || $0.kind == .wrapUp } ?? future.count
         var chain = future
         chain.insert(review, at: max(0, min(offset, tail, chain.count)))
         let slots = freeSlots(settings, context: context, now: now).filter { $0 >= (future.first?.date ?? now) }
@@ -187,7 +189,7 @@ enum PlanEngine {
             }
         }
         for id in result.dropped { byID[id]?.status = .dropped }
-        // Anything that still doesn't fit before the test date is dropped too.
+        // Anything that still doesn't fit before the goal date is dropped too.
         for entry in result.kept.dropFirst(slots.count) { byID[entry.id]?.status = .dropped }
     }
 }

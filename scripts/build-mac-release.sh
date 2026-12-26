@@ -14,7 +14,7 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 cd "$ROOT"
 
 # The .xcodeproj is generated from project.yml and not checked in.
-if [[ ! -d LSATStudyAgent.xcodeproj ]]; then
+if [[ ! -d StudyAgent.xcodeproj ]]; then
   command -v xcodegen >/dev/null || { echo "xcodegen not found: brew install xcodegen" >&2; exit 1; }
   xcodegen generate
 fi
@@ -22,18 +22,18 @@ fi
 VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' project.yml | head -1)"
 VERSION="${VERSION:-dev}"
 
-echo "Building LSATStudyAgent $VERSION (Release, macOS)…"
-xcodebuild -project LSATStudyAgent.xcodeproj -scheme LSATStudyAgent \
+echo "Building StudyAgent $VERSION (Release, macOS)…"
+xcodebuild -project StudyAgent.xcodeproj -scheme StudyAgent \
   -configuration Release -destination 'generic/platform=macOS' \
   -derivedDataPath "$BUILD_DIR" \
   CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO \
   -quiet build
 
-APP="$BUILD_DIR/Build/Products/Release/LSATStudyAgent.app"
+APP="$BUILD_DIR/Build/Products/Release/StudyAgent.app"
 [[ -d "$APP" ]] || { echo "Build output not found at $APP" >&2; exit 1; }
 
 mkdir -p "$OUT_DIR"
-ZIP="$OUT_DIR/LSATStudy-$VERSION-mac.zip"
+ZIP="$OUT_DIR/StudyAgent-$VERSION-mac.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 
@@ -42,7 +42,7 @@ cat <<EOF
 Done: $ZIP
 
 Send it, then on the other Mac:
-  1. Unzip and drag LSATStudyAgent into Applications.
+  1. Unzip and drag StudyAgent into Applications.
   2. Open it once (macOS will block it).
   3. System Settings → Privacy & Security → scroll down → "Open Anyway".
 EOF

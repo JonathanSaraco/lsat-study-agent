@@ -5,7 +5,7 @@ struct ProgressSnapshot: Codable, Equatable {
     var confidence: [String: Int]          // moduleID -> latest confidence 1...4
     var lastStudied: [String: Date]
     var upcomingModuleIDs: [String]        // in plan order
-    var daysToTest: Int
+    var daysToGoal: Int
 }
 
 struct StudyRecommendation: Equatable, Identifiable {
@@ -34,12 +34,12 @@ struct RuleBasedAdvisor: StudyAdvisor {
 }
 
 enum Recommender {
-    /// Weighted average confidence per scored section (LR, RC), counting only rated modules.
+    /// Weighted average confidence per weighted section, counting only rated modules.
     static func sectionAverages(_ confidence: [String: Int], curriculum: Curriculum = .shared) -> [String: Double] {
         var sums: [String: (total: Double, weight: Double)] = [:]
         for (id, value) in confidence {
             guard let module = curriculum.module(id), let section = curriculum.section(module.sectionID),
-                  section.examWeight > 0 else { continue }
+                  section.weight > 0 else { continue }
             let w = Double(max(module.weight, 1))
             sums[section.id, default: (0, 0)].total += Double(value) * w
             sums[section.id, default: (0, 0)].weight += w
@@ -65,7 +65,7 @@ enum Recommender {
         let averages = sectionAverages(rated, curriculum: curriculum)
         guard let weakest = averages.min(by: { a, b in
             a.value != b.value ? a.value < b.value
-                : (curriculum.section(a.key)?.examWeight ?? 0) > (curriculum.section(b.key)?.examWeight ?? 0)
+                : (curriculum.section(a.key)?.weight ?? 0) > (curriculum.section(b.key)?.weight ?? 0)
         }) else { return nil }
 
         let candidates = rated.keys
@@ -80,15 +80,14 @@ enum Recommender {
         guard let pick = candidates.first, let section = curriculum.section(weakest.key) else { return nil }
 
         let level = Confidence(rawValue: rated[pick.id] ?? 3)?.title.lowercased() ?? "unrated"
-        if (rated[pick.id] ?? 0) >= Confidence.mastered.rawValue {
-            let setID = weakest.key == "lr" ? "lr.timed-sets" : "rc.timed-sets"
-            return StudyRecommendation(sectionID: weakest.key, moduleID: setID,
-                                       reason: "Every \(section.name) topic you've rated is strong. A timed set keeps it sharp.",
+        if (rated[pick.id] ?? 0) >= Confidence.mastered.rawValue, let drill = curriculum.practiceModule(in: weakest.key) {
+            return StudyRecommendation(sectionID: weakest.key, moduleID: drill.id,
+                                       reason: "Every \(section.name) topic you've rated is strong. Some practice keeps it sharp.",
                                        alternatives: [], source: "Built-in rules")
         }
         var reason = String(format: "%@ is your least confident section (%.1f of 4). You rated \"%@\" %@",
                             section.name, weakest.value, pick.title, level)
-        reason += pick.frequency.map { ", and it shows up \($0.lowercased())." } ?? "."
+        reason += pick.frequency.map { ". How often it comes up: \($0.lowercased())." } ?? "."
         return StudyRecommendation(sectionID: weakest.key, moduleID: pick.id, reason: reason,
                                    alternatives: candidates.dropFirst().prefix(2).map(\.id), source: "Built-in rules")
     }

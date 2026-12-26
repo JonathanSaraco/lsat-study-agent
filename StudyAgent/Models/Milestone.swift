@@ -3,24 +3,24 @@ import SwiftData
 
 enum MilestoneKind: String, Codable, CaseIterable {
     case learn          // learn one or more curriculum modules
-    case practiceSet    // timed LR or RC set
-    case diagnostic     // cold practice test at the start
-    case fullTest       // full practice test
-    case blindReview    // blind review of the previous test
-    case writing        // Argumentative Writing
+    case practiceSet    // repeatable drill for one section
+    case baseline       // first checkpoint, taken cold
+    case checkpoint     // full test of yourself: practice exam, mock interview
+    case checkpointReview  // going over the last checkpoint
+    case project        // something you make: essay, design, build
     case review         // spaced or adaptive review of a weak module
-    case taper          // final light session
+    case wrapUp         // light final session
 
     var title: String {
         switch self {
         case .learn: "Learn"
-        case .practiceSet: "Timed set"
-        case .diagnostic: "Diagnostic"
-        case .fullTest: "Practice test"
-        case .blindReview: "Blind review"
-        case .writing: "Writing"
+        case .practiceSet: "Practice"
+        case .baseline: "Baseline"
+        case .checkpoint: "Checkpoint"
+        case .checkpointReview: "Checkpoint review"
+        case .project: "Project"
         case .review: "Review"
-        case .taper: "Taper"
+        case .wrapUp: "Wrap-up"
         }
     }
 
@@ -28,12 +28,12 @@ enum MilestoneKind: String, Codable, CaseIterable {
         switch self {
         case .learn: "lightbulb.max"
         case .practiceSet: "timer"
-        case .diagnostic: "scope"
-        case .fullTest: "stopwatch"
-        case .blindReview: "eye.slash"
-        case .writing: "pencil.line"
+        case .baseline: "scope"
+        case .checkpoint: "stopwatch"
+        case .checkpointReview: "text.magnifyingglass"
+        case .project: "hammer"
         case .review: "arrow.triangle.2.circlepath"
-        case .taper: "leaf"
+        case .wrapUp: "leaf"
         }
     }
 }
@@ -77,7 +77,7 @@ final class Milestone {
     var kindRaw: String
     var moduleIDs: [String]
     var title: String
-    /// Higher is more important. Used to decide what to trim if skips push the plan past the test date.
+    /// Higher is more important. Used to decide what to trim if skips push the plan past the goal date.
     var priority: Int
     var statusRaw: String
     var confidence: Int?
@@ -115,14 +115,8 @@ final class Milestone {
 
     var confidenceLevel: Confidence? { confidence.flatMap(Confidence.init(rawValue:)) }
 
-    /// The section that drives this milestone's colour and icon.
-    var sectionID: String {
-        switch kind {
-        case .diagnostic, .fullTest, .blindReview, .taper: return "test"
-        case .writing: return "aw"
-        default: return moduleIDs.first.map { String($0.split(separator: ".").first ?? "test") } ?? "test"
-        }
-    }
+    /// The section that drives this milestone's colour and icon. Empty until an adaptive review has a topic.
+    var sectionID: String { moduleIDs.first.map { String($0.split(separator: ".").first ?? "") } ?? "" }
 
     var modules: [StudyModule] { moduleIDs.compactMap { Curriculum.shared.module($0) } }
 
@@ -143,12 +137,12 @@ final class SkipRecord {
     var movedTo: Date?
     var reason: String
 
-    init(milestone: Milestone, reason: String, movedTo: Date?) {
+    init(milestone: Milestone, scheduledFor: Date, reason: String, movedTo: Date?) {
         id = UUID()
         skippedAt = Date()
         milestoneID = milestone.id
         milestoneTitle = milestone.title
-        scheduledFor = milestone.date
+        self.scheduledFor = scheduledFor
         self.movedTo = movedTo
         self.reason = reason
     }

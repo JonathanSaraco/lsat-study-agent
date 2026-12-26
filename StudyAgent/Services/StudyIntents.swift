@@ -1,10 +1,10 @@
 import AppIntents
 import Foundation
 
-/// Siri, Shortcuts, Spotlight and the Action button: check or report your next LSAT session without opening the app.
+/// Siri, Shortcuts, Spotlight and the Action button: check or report your next study session without opening the app.
 struct NextSessionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Next LSAT Session"
-    static let description = IntentDescription("Tells you what your next LSAT study session is and when.")
+    static let title: LocalizedStringResource = "Next Study Session"
+    static let description = IntentDescription("Tells you what your next study session is and when.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -16,8 +16,8 @@ struct NextSessionIntent: AppIntent {
 }
 
 struct MarkStudiedIntent: AppIntent {
-    static let title: LocalizedStringResource = "Mark LSAT Session Studied"
-    static let description = IntentDescription("Marks your current or most recent LSAT session as studied.")
+    static let title: LocalizedStringResource = "Mark Session Studied"
+    static let description = IntentDescription("Marks your current or most recent study session as studied.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -32,7 +32,7 @@ struct MarkStudiedIntent: AppIntent {
 }
 
 struct SkipSessionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Skip Next LSAT Session"
+    static let title: LocalizedStringResource = "Skip Next Study Session"
     static let description = IntentDescription("Skips your next session and shifts the rest of the plan by one session.")
 
     @MainActor

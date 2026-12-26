@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// A saved "why was my answer wrong?" conversation.
+/// A saved "what did I miss?" conversation.
 @Model
 final class TutorThread {
     @Attribute(.unique) var id: UUID
@@ -31,42 +31,46 @@ final class TutorThread {
     var module: StudyModule? { moduleID.flatMap { Curriculum.shared.module($0) } }
 }
 
-/// What the user fills in to ask about a question.
+/// What the user fills in to ask about something they got wrong or don't follow.
 struct TutorQuestion {
     var moduleID: String?
-    var stimulus = ""
-    var stem = ""
+    var material = ""        // passage, code, problem or notes
+    var question = ""
     var choices = ""
-    var chosen = ""
+    var answer = ""
     var correct = ""
     var reasoning = ""
     var images: [LLMAttachment] = []
 
     var isReady: Bool {
-        (!stimulus.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty) && !chosen.isEmpty
+        let hasQuestion = !Self.isBlank(material) || !Self.isBlank(question) || !images.isEmpty
+        return hasQuestion && !Self.isBlank(answer)
     }
+
+    static func isBlank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
 enum TutorService {
-    /// The system prompt. It includes the question type's notes from the curriculum so the model uses the same vocabulary as the study guide.
-    static func systemPrompt(for moduleID: String?) -> String {
+    /// The system prompt. It includes the topic's notes from the curriculum so the model uses the same vocabulary as the study guide.
+    static func systemPrompt(for moduleID: String?, curriculum: Curriculum = .shared) -> String {
         var prompt = """
-        You are an expert LSAT tutor helping a student understand why they got a question wrong. \
-        The student is preparing for the LSAT (Logical Reasoning and Reading Comprehension; Logic Games no longer exists).
+        You are an expert tutor helping a student understand what they got wrong. \
+        They are studying \(curriculum.name) and working towards \(curriculum.goal.name).
+        About the subject: \(curriculum.summary)
 
         How to help:
-        - Start from the student's chosen answer. Name the specific word, phrase or logical step in the stimulus or passage that their choice overlooked or misread, and quote it.
-        - Explain why the correct answer works and why the chosen answer fails, in terms of the question type's task: for example a gap that needs to be filled, an inference that goes too far, or a shift in scope.
-        - Name the general lesson as a reusable pattern (for example "mistaken reversal" or "too strong for a must-be-true question") so they recognise it next time.
+        - Start from the student's own answer. Name the specific step, assumption or detail that it overlooked or misread, and quote it when you can.
+        - Explain why the correct answer works and why theirs falls short, in terms of what the question asks for.
+        - Name the general lesson as a reusable pattern so they recognise it next time.
         - If they included their reasoning, address it directly. If something is ambiguous, say what you are assuming.
         - Be concise: a short explanation first, then offer to go deeper. Ask a guiding question when it helps them find the gap themselves.
-        - If the question text is incomplete or the stated correct answer looks wrong, say so plainly rather than inventing a justification.
+        - If the question is incomplete or the stated correct answer looks wrong, say so plainly rather than inventing a justification.
         """
-        if let id = moduleID, let module = Curriculum.shared.module(id) {
+        if let id = moduleID, let module = curriculum.module(id) {
             prompt += """
 
 
-            Question type: \(module.title). \(module.summary)
+            Topic: \(module.title). \(module.summary)
             Key ideas: \(module.concepts.joined(separator: "; ")).
             Common traps: \(module.traps.joined(separator: "; ")).
             Strategies the student has learned: \(module.strategies.joined(separator: " "))
@@ -75,26 +79,26 @@ enum TutorService {
         return prompt
     }
 
-    static func firstMessage(_ q: TutorQuestion) -> LLMMessage {
+    static func firstMessage(_ q: TutorQuestion, curriculum: Curriculum = .shared) -> LLMMessage {
         var parts: [String] = []
-        if let id = q.moduleID, let m = Curriculum.shared.module(id) { parts.append("Question type: \(m.title)") }
-        if !q.stimulus.isEmpty { parts.append("Stimulus / passage:\n\(q.stimulus)") }
-        if !q.stem.isEmpty { parts.append("Question:\n\(q.stem)") }
+        if let id = q.moduleID, let m = curriculum.module(id) { parts.append("Topic: \(m.title)") }
+        if !q.material.isEmpty { parts.append("Material:\n\(q.material)") }
+        if !q.question.isEmpty { parts.append("Question:\n\(q.question)") }
         if !q.choices.isEmpty { parts.append("Answer choices:\n\(q.choices)") }
-        if !q.images.isEmpty { parts.append("(The question is in the attached image.)") }
-        var answer = "I chose (\(q.chosen))."
-        if !q.correct.isEmpty { answer += " The correct answer is (\(q.correct))." }
-        parts.append(answer)
+        if !q.images.isEmpty { parts.append("(See the attached image.)") }
+        parts.append("My answer:\n\(q.answer)")
+        if !q.correct.isEmpty { parts.append("The correct answer:\n\(q.correct)") }
         if !q.reasoning.isEmpty { parts.append("My reasoning was: \(q.reasoning)") }
-        parts.append(q.correct.isEmpty
-                     ? "Was my answer right? If not, what did I miss?"
-                     : "What did I miss in the passage that makes (\(q.correct)) right and (\(q.chosen)) wrong?")
+        parts.append(q.correct.isEmpty ? "Was my answer right? If not, what did I miss?"
+                     : "What did I miss that makes the correct answer right and mine wrong?")
         return LLMMessage(role: .user, text: parts.joined(separator: "\n\n"), images: q.images)
     }
 
-    static func title(_ q: TutorQuestion) -> String {
-        let type = q.moduleID.flatMap { Curriculum.shared.module($0)?.title } ?? "Question"
-        return q.correct.isEmpty ? "\(type): chose \(q.chosen)" : "\(type): \(q.chosen) vs \(q.correct)"
+    static func title(_ q: TutorQuestion, curriculum: Curriculum = .shared) -> String {
+        let topic = q.moduleID.flatMap { curriculum.module($0)?.title } ?? "Question"
+        let detail = (TutorQuestion.isBlank(q.question) ? q.answer : q.question)
+            .trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
+        return "\(topic): \(detail.count > 40 ? detail.prefix(40) + "…" : detail)"
     }
 
     /// Sends the thread to the active provider and appends the reply. History is append-only.
@@ -117,18 +121,18 @@ enum TutorService {
         try? context.save()
     }
 
-    /// Free, offline help from the curriculum when AI is off: a checklist for the question type.
-    static func offlineCoach(moduleID: String?) -> [(heading: String, items: [String])] {
+    /// Free, offline help from the curriculum when AI is off: a checklist for the topic.
+    static func offlineCoach(moduleID: String?, curriculum: Curriculum = .shared) -> [(heading: String, items: [String])] {
         var sections: [(String, [String])] = [
             ("Work back through it", [
-                "Restate the conclusion (or the passage's main point) in your own words. Did your answer address that exact claim?",
-                "Reread the stem. Are you asked what must be true, what helps, what hurts, or what the argument assumes?",
-                "Find the single word in your choice that makes it wrong: too strong, out of scope, reversed, or about the wrong person.",
-                "Find the line in the stimulus that the correct answer depends on. What did you read past?",
-                "Log it: question type, why you picked the wrong answer, and the pattern to watch for."
+                "Restate what the question asks in your own words. Did your answer address exactly that?",
+                "List what you were given and what you assumed. Which assumption wasn't justified?",
+                "Find the first step where your answer and the correct one part ways.",
+                "Explain the correct answer out loud without looking. Where do you get stuck?",
+                "Log it: the topic, why you went wrong, and the pattern to watch for."
             ])
         ]
-        if let id = moduleID, let module = Curriculum.shared.module(id) {
+        if let id = moduleID, let module = curriculum.module(id) {
             sections.insert(("\(module.title): common traps", module.traps), at: 0)
             sections.insert(("\(module.title): what to check", module.strategies), at: 1)
         }
@@ -150,7 +154,7 @@ struct LLMStudyAdvisor: StudyAdvisor {
         let averages = Recommender.sectionAverages(snapshot.confidence)
             .map { "\($0.key): \(String(format: "%.2f", $0.value))" }.joined(separator: ", ")
         let prompt = """
-        A student has \(snapshot.daysToTest) days until the LSAT and wants one extra study session now. \
+        A student of \(curriculum.name) has \(snapshot.daysToGoal) days until \(curriculum.goal.name) and wants one extra study session now. \
         Pick the single best module, favouring the section where they are least confident and high-weight topics they rated low.
         Section confidence averages (1-4): \(averages.isEmpty ? "none yet" : averages)
         Upcoming planned modules: \(snapshot.upcomingModuleIDs.prefix(8).joined(separator: ", "))
@@ -161,7 +165,7 @@ struct LLMStudyAdvisor: StudyAdvisor {
         """
         do {
             let (reply, provider) = try await AIService.complete(LLMRequest(
-                system: "You are an LSAT study planner. Reply with JSON only.",
+                system: "You are a study planner. Reply with JSON only.",
                 messages: [LLMMessage(role: .user, text: prompt)], maxTokens: 4_000))
             guard let start = reply.text.firstIndex(of: "{"), let end = reply.text.lastIndex(of: "}"),
                   let data = String(reply.text[start...end]).data(using: .utf8),

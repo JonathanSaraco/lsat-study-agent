@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
@@ -17,12 +18,14 @@ struct SettingsView: View {
     @State private var alert: String?
     @State private var confirmRemoveCalendar = false
     @State private var confirmReset = false
+    @State private var importing = false
+    @State private var confirmBuiltIn = false
 
     var body: some View {
         Form {
             Section("Plan") {
                 if let s = PlanSettings.load() {
-                    LabeledContent("Test date", value: s.testDate.formatted(date: .long, time: .omitted))
+                    LabeledContent("Goal date", value: s.goalDate.formatted(date: .long, time: .omitted))
                     LabeledContent("Rhythm", value: "\(s.frequency.title) · \(s.sessionMinutes) min")
                 }
                 Button { editingPlan = true } label: { Label("Edit plan…", systemImage: "slider.horizontal.3") }
@@ -57,12 +60,12 @@ struct SettingsView: View {
                     Text(err).font(.caption).foregroundStyle(.red)
                 }
                 Button(role: .destructive) { confirmRemoveCalendar = true } label: {
-                    Label("Remove LSAT Study calendar", systemImage: "calendar.badge.minus")
+                    Label("Remove Study Agent calendar", systemImage: "calendar.badge.minus")
                 }
             } header: {
                 Text("Calendar")
             } footer: {
-                Text("Sessions go in a separate \"LSAT Study\" calendar and update whenever the plan changes. Leave calendar alerts off to avoid getting two reminders.")
+                Text("Sessions go in a separate \"Study Agent\" calendar and update whenever the plan changes. Leave calendar alerts off to avoid getting two reminders.")
             }
 
             Section {
@@ -73,9 +76,21 @@ struct SettingsView: View {
                 Text("Optional. Everything else works without it, at no cost.")
             }
 
+            Section {
+                LabeledContent("Studying", value: Curriculum.shared.name)
+                LabeledContent("Version", value: "v\(Curriculum.shared.version) · reviewed \(Curriculum.shared.lastReviewed)")
+                Button { importing = true } label: { Label("Import a curriculum…", systemImage: "square.and.arrow.down") }
+                if Curriculum.isImported {
+                    Button { confirmBuiltIn = true } label: { Label("Use the built-in curriculum", systemImage: "arrow.uturn.backward") }
+                }
+            } header: {
+                Text("Curriculum")
+            } footer: {
+                Text("Study any subject by importing a curriculum file (JSON). Switching starts a new plan.")
+            }
+
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
-                LabeledContent("Curriculum", value: "v\(Curriculum.shared.version) · reviewed \(Curriculum.shared.lastReviewed)")
                 Button("Reset everything…", role: .destructive) { confirmReset = true }
             }
         }
@@ -91,7 +106,7 @@ struct SettingsView: View {
             Task {
                 if on, !(await NotificationManager.shared.requestAuthorization()) {
                     remindersEnabled = false
-                    alert = "Notifications are turned off for LSAT Study. Allow them in System Settings, then try again."
+                    alert = "Notifications are turned off for Study Agent. Allow them in System Settings, then try again."
                 }
                 await PlanCoordinator.refresh(context)
             }
@@ -100,7 +115,7 @@ struct SettingsView: View {
             Task {
                 if on, !(await CalendarSync.shared.requestAccess()) {
                     calendarSync = false
-                    alert = "Calendar access is off. Allow full calendar access for LSAT Study in System Settings > Privacy."
+                    alert = "Calendar access is off. Allow full calendar access for Study Agent in System Settings > Privacy."
                 }
                 await PlanCoordinator.refresh(context)
             }
@@ -112,12 +127,13 @@ struct SettingsView: View {
         .alert("Permission needed", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(alert ?? "") }
-        .confirmationDialog("Remove the LSAT Study calendar?", isPresented: $confirmRemoveCalendar, titleVisibility: .visible) {
+        .confirmationDialog("Remove the Study Agent calendar?", isPresented: $confirmRemoveCalendar, titleVisibility: .visible) {
             Button("Remove calendar", role: .destructive) {
                 calendarSync = false
                 CalendarSync.shared.removeStudyCalendar(context)
             }
         } message: { Text("This deletes the calendar and all its events from every device. Your plan in the app is not affected.") }
+        .modifier(CurriculumSwitcher(importing: $importing, confirmBuiltIn: $confirmBuiltIn, onSwitched: reset))
         .confirmationDialog("Reset everything?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Delete plan, history and tutor chats", role: .destructive) { reset() }
         } message: { Text("This can't be undone. API keys stay in your Keychain.") }
@@ -132,6 +148,44 @@ struct SettingsView: View {
         PlanSettings.clear()
         PlanCoordinator.changed(context)
         hasOnboarded = false
+    }
+}
+
+/// Picks, checks and confirms a new curriculum. The plan is only reset once the new file is in place.
+private struct CurriculumSwitcher: ViewModifier {
+    @Binding var importing: Bool
+    @Binding var confirmBuiltIn: Bool
+    var onSwitched: () -> Void
+    @State private var pending: Curriculum?
+    @State private var error: String?
+
+    private var pendingShown: Binding<Bool> { Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }) }
+    private var errorShown: Binding<Bool> { Binding(get: { error != nil }, set: { if !$0 { error = nil } }) }
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                do { pending = try Curriculum.read(from: result.get()) } catch { self.error = error.localizedDescription }
+            }
+            .alert("Couldn't use that file", isPresented: errorShown) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(error ?? "") }
+            .confirmationDialog("Switch to \(pending?.name ?? "this curriculum")?", isPresented: pendingShown,
+                                titleVisibility: .visible, presenting: pending) { curriculum in
+                Button("Switch and start a new plan", role: .destructive) { change { try Curriculum.install(curriculum) } }
+            } message: { _ in Text("This deletes your current plan, history and tutor chats.") }
+            .confirmationDialog("Go back to the built-in curriculum?", isPresented: $confirmBuiltIn, titleVisibility: .visible) {
+                Button("Switch and start a new plan", role: .destructive) { change { try Curriculum.restoreBundled() } }
+            } message: { Text("This deletes your current plan, history and tutor chats.") }
+    }
+
+    private func change(_ action: () throws -> Void) {
+        do {
+            try action()
+            onSwitched()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 

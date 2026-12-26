@@ -8,7 +8,7 @@ enum Persistence {
     static let container: ModelContainer = {
         do {
             // A new file name: the v1 store held a different model (StudySession) and is not migrated.
-            let url = URL.applicationSupportDirectory.appending(path: "LSATStudy-v2.store")
+            let url = URL.applicationSupportDirectory.appending(path: "StudyAgent.store")
             return try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))
         } catch {
             fatalError("Could not create ModelContainer: \(error)")

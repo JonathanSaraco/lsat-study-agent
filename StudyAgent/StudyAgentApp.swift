@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct LSATStudyAgentApp: App {
+struct StudyAgentApp: App {
     @State private var router = AppRouter.shared
 
     init() {
@@ -30,7 +30,7 @@ struct LSATStudyAgentApp: App {
         }
         .modelContainer(Persistence.container)
 
-        MenuBarExtra("LSAT Study", systemImage: "graduationcap.fill") {
+        MenuBarExtra("Study Agent", systemImage: "graduationcap.fill") {
             MenuBarView()
                 .environment(router)
                 .tint(.brand)

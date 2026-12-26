@@ -10,7 +10,7 @@ import BackgroundTasks
 @MainActor
 enum PlanCoordinator {
     private static var pending: Task<Void, Never>?
-    static let refreshTaskID = "com.jsaraco.LSATStudyAgent.refresh"
+    static let refreshTaskID = "com.jsaraco.StudyAgent.refresh"
     /// Tests turn this off so they don't touch real notifications or calendars.
     static var sideEffectsEnabled = true
 
@@ -47,7 +47,7 @@ enum PlanCoordinator {
     }
 }
 
-/// Tabs, deep links (lsatstudy://milestone/<id>) and sheets that services ask the UI to show.
+/// Tabs, deep links (studyagent://milestone/<id>) and sheets that services ask the UI to show.
 @MainActor
 @Observable
 final class AppRouter {
@@ -90,7 +90,7 @@ final class AppRouter {
     }
 
     func handle(url: URL) {
-        guard url.scheme == "lsatstudy" else { return }
+        guard url.scheme == "studyagent" else { return }
         let parts = url.pathComponents.filter { $0 != "/" }
         if url.host == "milestone", let id = parts.first.flatMap(UUID.init(uuidString:)) { open(milestoneID: id) }
         else if url.host == "tutor" { tab = .tutor }

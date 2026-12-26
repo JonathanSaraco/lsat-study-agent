@@ -33,7 +33,7 @@ enum AIConfig {
 
 /// API keys live in the Keychain, never in UserDefaults.
 enum KeychainStore {
-    private static let service = "com.jsaraco.LSATStudyAgent.ai"
+    private static let service = "com.jsaraco.StudyAgent.ai"
 
     static func get(_ account: String) -> String {
         var query = base(account)

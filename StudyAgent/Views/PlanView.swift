@@ -119,11 +119,10 @@ struct PlanSummaryCard: View {
         let scheduled = milestones.filter { !$0.isExtra && $0.status != .dropped }
         let done = scheduled.filter { $0.status == .completed }.count
         let modules = Set(scheduled.flatMap(\.moduleIDs)).intersection(Curriculum.shared.learningModules.map(\.id)).count
-        let format = settings.flatMap { Curriculum.shared.format(for: $0.testDate) }
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(settings.map { "LSAT · \($0.testDate.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))" } ?? "No test date")
+                    Text(settings.map { "\(Curriculum.shared.shortName) · \($0.goalDate.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))" } ?? "No goal date")
                         .font(.headline)
                     if let s = settings {
                         Text("\(s.frequency.title) at \(Calendar.current.date(bySettingHour: s.startMinutes / 60, minute: s.startMinutes % 60, second: 0, of: Date())?.shortTime ?? "") · \(s.sessionMinutes) min")
@@ -135,9 +134,8 @@ struct PlanSummaryCard: View {
             HStack(spacing: 18) {
                 metric("\(done)/\(scheduled.count)", "sessions done")
                 metric("\(modules)/\(Curriculum.shared.learningModules.count)", "topics planned")
-                metric("\(scheduled.filter { $0.kind == .fullTest || $0.kind == .diagnostic }.count)", "practice tests")
+                metric("\(scheduled.filter { $0.kind == .checkpoint || $0.kind == .baseline }.count)", "checkpoints")
             }
-            if let format { Label(format.name, systemImage: "doc.text").font(.caption).foregroundStyle(.secondary) }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,15 +221,15 @@ struct MonthCalendarView: View {
     private func dayCell(_ date: Date) -> some View {
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
         let today = calendar.isDateInToday(date)
-        let isTest = PlanSettings.load().map { calendar.isDate($0.testDate, inSameDayAs: date) } ?? false
+        let isGoal = PlanSettings.load().map { calendar.isDate($0.goalDate, inSameDayAs: date) } ?? false
         return Button { selectedDate = date } label: {
             VStack(spacing: 3) {
                 Text("\(calendar.component(.day, from: date))")
-                    .font(.body.weight(today || isTest ? .bold : .regular))
-                    .foregroundStyle(selected ? .white : isTest ? Color.red : .primary)
+                    .font(.body.weight(today || isGoal ? .bold : .regular))
+                    .foregroundStyle(selected ? .white : isGoal ? Color.red : .primary)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(selected ? Color.brand : .clear))
-                    .overlay(Circle().stroke(isTest ? Color.red : today && !selected ? Color.brand : .clear, lineWidth: 1.5))
+                    .overlay(Circle().stroke(isGoal ? Color.red : today && !selected ? Color.brand : .clear, lineWidth: 1.5))
                 HStack(spacing: 2) {
                     ForEach(items(on: date).prefix(3)) { m in
                         Circle().fill(m.status == .completed ? .green : SectionStyle.color(m.sectionID)).frame(width: 5, height: 5)
@@ -248,8 +246,8 @@ struct MonthCalendarView: View {
         let list = items(on: selectedDate)
         return VStack(alignment: .leading, spacing: 10) {
             Text(selectedDate.formatted(date: .complete, time: .omitted)).font(.headline)
-            if PlanSettings.load().map({ calendar.isDate($0.testDate, inSameDayAs: selectedDate) }) ?? false {
-                Label("LSAT test day", systemImage: "flag.checkered").foregroundStyle(.red)
+            if PlanSettings.load().map({ calendar.isDate($0.goalDate, inSameDayAs: selectedDate) }) ?? false {
+                Label(Curriculum.shared.goal.dayTitle, systemImage: "flag.checkered").foregroundStyle(.red)
             }
             if list.isEmpty {
                 Text("No study session.").foregroundStyle(.secondary)

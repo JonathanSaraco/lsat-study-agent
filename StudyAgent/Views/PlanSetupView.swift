@@ -25,10 +25,10 @@ struct OnboardingView: View {
                 Spacer(minLength: 24)
                 Image(systemName: "graduationcap.fill").font(.system(size: 56)).foregroundStyle(.white)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Your LSAT,\nplanned backwards\nfrom test day.")
+                    Text("Learn anything,\nplanned backwards\nfrom your goal.")
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Pick your test date and how often you can study. I'll break Logical Reasoning and Reading Comprehension into focused sessions, put them on your calendar, and keep you on track.")
+                    Text("Pick a goal date and how often you can study. I'll break \(Curriculum.shared.name) into focused sessions, put them on your calendar, and keep you on track.")
                         .font(.title3)
                         .opacity(0.85)
                         .fixedSize(horizontal: false, vertical: true)
@@ -38,7 +38,7 @@ struct OnboardingView: View {
                     feature("calendar.badge.clock", "A plan that fits your schedule, synced to Apple Calendar")
                     feature("bell.badge", "Reminders with Studied and Skip buttons. Skips move to your next session")
                     feature("chart.bar.xaxis", "Confidence tracking that brings weak topics back")
-                    feature("bubble.left.and.text.bubble.right", "Optional AI tutor for questions you got wrong")
+                    feature("bubble.left.and.text.bubble.right", "Optional AI tutor for the parts that don't click")
                 }
                 .foregroundStyle(.white)
                 Spacer(minLength: 12)
@@ -75,6 +75,7 @@ struct PlanSetupView: View {
     @State private var confirmRebuild = false
 
     private let curriculum = Curriculum.shared
+    private var goalDates: [GoalDate] { curriculum.goal.dates ?? [] }
 
     private var preview: PlanPreview {
         let covered = Set(PlanEngine.progress(context).filter { $0.confidence >= Confidence.solid.rawValue }.map(\.moduleID))
@@ -83,7 +84,7 @@ struct PlanSetupView: View {
 
     var body: some View {
         Form {
-            testDateSection
+            goalDateSection
             scheduleSection
             previewSection
             if isOnboarding { connectSection }
@@ -106,43 +107,40 @@ struct PlanSetupView: View {
         } message: {
             Text("Upcoming sessions are replaced. Completed sessions, ratings and skips are kept, and topics you've rated Solid or better aren't scheduled again.")
         }
-        .onAppear { customDate = !curriculum.testDates.contains { $0.value.map { Calendar.current.isDate($0, inSameDayAs: settings.testDate) } ?? false } }
+        .onAppear { customDate = !goalDates.contains { $0.value.map { Calendar.current.isDate($0, inSameDayAs: settings.goalDate) } ?? false } }
     }
 
     // MARK: Sections
 
-    private var testDateSection: some View {
+    private var goalDateSection: some View {
         Section {
-            let upcoming = curriculum.testDates.filter { ($0.value ?? .distantPast) > Date() }
-            Picker("LSAT date", selection: Binding(
-                get: { customDate ? "custom" : (upcoming.first { $0.value.map { Calendar.current.isDate($0, inSameDayAs: settings.testDate) } ?? false }?.id ?? "custom") },
-                set: { id in
-                    if id == "custom" { customDate = true }
-                    else if let d = upcoming.first(where: { $0.id == id })?.value { customDate = false; settings.testDate = d }
-                })) {
-                ForEach(upcoming) { Text($0.label).tag($0.id) }
-                Text("Other date…").tag("custom")
+            let upcoming = goalDates.filter { ($0.value ?? .distantPast) > Date() }
+            if !upcoming.isEmpty {
+                Picker("Date", selection: Binding(
+                    get: { customDate ? "custom" : (upcoming.first { isGoalDate($0) }?.id ?? "custom") },
+                    set: { id in
+                        if id == "custom" { customDate = true }
+                        else if let d = upcoming.first(where: { $0.id == id })?.value { customDate = false; settings.goalDate = d }
+                    })) {
+                    ForEach(upcoming) { Text($0.label).tag($0.id) }
+                    Text("Other date…").tag("custom")
+                }
             }
-            if customDate {
-                DatePicker("Test date", selection: $settings.testDate, in: Date()..., displayedComponents: .date)
+            if customDate || upcoming.isEmpty {
+                DatePicker("Goal date", selection: $settings.goalDate, in: Date()..., displayedComponents: .date)
             }
-            DatePicker("Start studying", selection: $settings.startDate, in: Calendar.current.startOfDay(for: Date())...settings.testDate,
+            DatePicker("Start studying", selection: $settings.startDate, in: Calendar.current.startOfDay(for: Date())...settings.goalDate,
                        displayedComponents: .date)
-            if let format = curriculum.format(for: settings.testDate) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(format.name).font(.subheadline.weight(.semibold))
-                        Text(format.sections.map { "\($0.name) \($0.minutes)m" }.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                } icon: { Image(systemName: "doc.text.magnifyingglass") }
-            }
+            LabeledContent("Studying", value: curriculum.name)
         } header: {
-            Text("When are you writing?")
+            Text("When do you want to be ready?")
         } footer: {
-            Text(curriculum.testDates.first { $0.value.map { Calendar.current.isDate($0, inSameDayAs: settings.testDate) } ?? false }?.note
-                 ?? "Confirm your date and registration deadline on lsac.org.")
+            Text(goalDates.first { isGoalDate($0) }?.note ?? curriculum.goal.dateNote ?? "The plan works back from this date.")
         }
+    }
+
+    private func isGoalDate(_ date: GoalDate) -> Bool {
+        date.value.map { Calendar.current.isDate($0, inSameDayAs: settings.goalDate) } ?? false
     }
 
     private var scheduleSection: some View {
@@ -161,7 +159,7 @@ struct PlanSetupView: View {
         } header: {
             Text("Your study rhythm")
         } footer: {
-            Text("Full practice tests are scheduled for about 2 hr 45 min no matter what length you pick.")
+            Text("Checkpoints and projects can run longer than the length you pick.")
         }
     }
 
@@ -172,7 +170,7 @@ struct PlanSetupView: View {
                 HStack(alignment: .top, spacing: 16) {
                     stat("\(p.sessionCount)", "sessions")
                     stat(String(format: "%.0f", p.totalHours), "hours")
-                    stat("\(p.practiceTests)", "practice tests")
+                    stat("\(p.checkpoints)", "checkpoints")
                     stat("\(weeks)", "weeks")
                 }
                 HStack {
@@ -189,7 +187,7 @@ struct PlanSetupView: View {
         } header: {
             Text("Your plan")
         } footer: {
-            if p.sessionCount == 0 { Text("No study days fall between your start date and test date. Add days or move the dates.") }
+            if p.sessionCount == 0 { Text("No study days fall between your start date and goal date. Add days or move the dates.") }
         }
     }
 
@@ -204,14 +202,14 @@ struct PlanSetupView: View {
         } header: {
             Text("Stay on track")
         } footer: {
-            Text("Calendar sessions go in their own \"LSAT Study\" calendar, which syncs to your other devices through iCloud.")
+            Text("Calendar sessions go in their own \"Study Agent\" calendar, which syncs to your other devices through iCloud.")
         }
     }
 
     // MARK: Helpers
 
     private var weeks: Int {
-        max(1, Int(ceil(settings.testDate.timeIntervalSince(max(settings.startDate, Date())) / (7 * 86_400))))
+        max(1, Int(ceil(settings.goalDate.timeIntervalSince(max(settings.startDate, Date())) / (7 * 86_400))))
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
@@ -270,10 +268,10 @@ struct PhaseBar: View {
     private var groups: [(String, Int, Color)] {
         let learn = items.filter { $0.kind == .learn }.count
         let practice = items.filter { [.practiceSet, .review].contains($0.kind) }.count
-        let tests = items.filter { [.fullTest, .blindReview, .diagnostic].contains($0.kind) }.count
-        let other = items.filter { [.writing, .taper].contains($0.kind) }.count
-        return [("Learn", learn, SectionStyle.color("lr")), ("Drill & review", practice, SectionStyle.color("rc")),
-                ("Practice tests", tests, SectionStyle.color("test")), ("Writing & taper", other, SectionStyle.color("aw"))]
+        let tests = items.filter { [.checkpoint, .checkpointReview, .baseline].contains($0.kind) }.count
+        let other = items.filter { [.project, .wrapUp].contains($0.kind) }.count
+        return [("Learn", learn, SectionStyle.palette[0]), ("Drill & review", practice, SectionStyle.palette[1]),
+                ("Checkpoints", tests, SectionStyle.palette[3]), ("Projects & wrap-up", other, SectionStyle.palette[2])]
             .filter { $0.1 > 0 }
     }
 

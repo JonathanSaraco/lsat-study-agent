@@ -84,7 +84,7 @@ struct InsightsView: View {
                     }
                 }
             }
-            ForEach(Curriculum.shared.sections.filter { $0.examWeight > 0 }) { section in
+            ForEach(Curriculum.shared.sections.filter { $0.weight > 0 }) { section in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(section.name).font(.subheadline.weight(.semibold)).foregroundStyle(SectionStyle.color(section.id))
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 22), spacing: 4)], spacing: 4) {

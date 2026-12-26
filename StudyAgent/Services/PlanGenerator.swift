@@ -25,11 +25,11 @@ enum PlanDepth: String, CaseIterable {
 
     var detail: String {
         switch self {
-        case .condensed: "Not enough sessions for one topic each. Core topics are combined, so sessions move fast. Add study days or push the test date for more depth."
-        case .core: "Every core topic gets its own session, plus practice tests. Extended topics are left out."
-        case .standard: "All core topics plus some extended topics, with practice tests and blind review."
-        case .comprehensive: "Every core and extended topic, with a full practice-test phase."
-        case .mastery: "Every topic including deep dives, plus extra timed sets and targeted reviews of your weakest areas."
+        case .condensed: "Not enough sessions for one topic each. Core topics are combined, so sessions move fast. Add study days or move your goal date for more depth."
+        case .core: "Every core topic gets its own session, plus checkpoints. Extended topics are left out."
+        case .standard: "All core topics plus some extended topics, with checkpoints and reviews of them."
+        case .comprehensive: "Every core and extended topic, with a full checkpoint phase."
+        case .mastery: "Every topic including deep dives, plus extra practice and targeted reviews of your weakest areas."
         }
     }
 }
@@ -41,7 +41,7 @@ struct PlanPreview {
     var coveredModules: Int
     var totalModules: Int
 
-    var practiceTests: Int { items.filter { $0.kind == .fullTest || $0.kind == .diagnostic }.count }
+    var checkpoints: Int { items.filter { $0.kind == .checkpoint || $0.kind == .baseline }.count }
     var totalHours: Double { Double(items.map(\.minutes).reduce(0, +)) / 60 }
     var sessionCount: Int { items.count }
 }
@@ -49,25 +49,23 @@ struct PlanPreview {
 /// Pure planning logic: slot generation, plan building and reflow after a skip. No SwiftData, so it's unit tested directly.
 enum PlanGenerator {
     enum Priority {
-        static let filler = 0, deep = 1, extended = 2, blindReview = 3, diagnostic = 3
-        static let fullTest = 4, lastFullTest = 5, writingCore = 5, core = 6, taper = 7
+        static let filler = 0, deep = 1, extended = 2, checkpointReview = 3, baseline = 3
+        static let checkpoint = 4, lastCheckpoint = 5, projectCore = 5, core = 6, wrapUp = 7
     }
-
-    static let fullTestMinutes = 165
 
     // MARK: Slots
 
-    /// Study slots from the start date (or the day after `after`) up to the day before the test.
+    /// Study slots from the start date (or the day after `after`) up to the day before the goal.
     static func slots(for settings: PlanSettings, now: Date = Date(), after: Date? = nil,
                       calendar: Calendar = .current) -> [Date] {
-        let testDay = calendar.startOfDay(for: settings.testDate)
+        let goalDay = calendar.startOfDay(for: settings.goalDate)
         var day = calendar.startOfDay(for: max(settings.startDate, now))
         if let after {
             let next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: after)) ?? after
             day = max(day, next)
         }
         var result: [Date] = []
-        while day < testDay {
+        while day < goalDay {
             if settings.weekdays.contains(calendar.component(.weekday, from: day)),
                let slot = calendar.date(bySettingHour: settings.startMinutes / 60, minute: settings.startMinutes % 60,
                                         second: 0, of: day),
@@ -91,8 +89,9 @@ enum PlanGenerator {
         return preview
     }
 
-    /// Builds exactly `n` items: diagnostic, learning (core, then extended, then deep), practice-test cycles,
-    /// writing, and a final taper. More sessions means more depth.
+    /// Builds exactly `n` items: baseline, learning (core, then extended, then deep), checkpoint cycles,
+    /// projects, and a final wrap-up. More sessions means more depth. A phase is left out when the curriculum
+    /// has no module with that role.
     static func build(sessionCount n: Int, sessionMinutes: Int, curriculum: Curriculum = .shared,
                       covered: Set<String> = []) -> PlanPreview {
         let learnable = curriculum.learningModules.filter { !covered.contains($0.id) }
@@ -102,22 +101,28 @@ enum PlanGenerator {
         let total = curriculum.learningModules.count
         guard n > 0 else { return PlanPreview(slots: [], items: [], depth: .condensed, coveredModules: 0, totalModules: total) }
 
+        let checkpointModule = curriculum.module(role: .checkpoint)
+        let reviewModule = curriculum.module(role: .checkpointReview)
+        let sessionsPerCycle = checkpointModule == nil ? 0 : reviewModule == nil ? 1 : 2
+        let allProjects = curriculum.modules(role: .project)
+        let coreProjects = allProjects.filter { $0.tier == .core }
+
         // Reserve the structural sessions, then give the rest to learning.
-        var taper = n >= 4 ? 1 : 0
-        var diagnostic = n >= 15 ? 1 : 0
-        var writing: [[String]] = n >= 25 ? [["aw.format"], ["aw.structure"], ["aw.timed"]]
-            : n >= 8 ? [["aw.format"], ["aw.timed"]]
-            : n >= 3 ? [["aw.format", "aw.timed"]] : []
-        var cycles = n >= 6 ? min(16, max(1, Int((Double(n) * 0.1).rounded()))) : 0
-        func learnCount() -> Int { n - taper - diagnostic - writing.count - 2 * cycles }
+        var wrapUp = n >= 4 ? 1 : 0
+        var baseline = n >= 15 && checkpointModule != nil ? 1 : 0
+        var projects: [[StudyModule]] = n >= 25 ? allProjects.map { [$0] }
+            : n >= 8 ? coreProjects.map { [$0] }
+            : n >= 3 && !coreProjects.isEmpty ? [coreProjects] : []
+        var cycles = n >= 6 && checkpointModule != nil ? min(16, max(1, Int((Double(n) * 0.1).rounded()))) : 0
+        func learnCount() -> Int { n - wrapUp - baseline - projects.count - sessionsPerCycle * cycles }
         let learnTarget = min(core.count, max(1, n / 3))
         while learnCount() < learnTarget {
             if cycles > 1 { cycles -= 1 }
-            else if writing.count > 1 { writing = [writing.flatMap { $0 }.filter { $0 != "aw.structure" }] }
-            else if diagnostic == 1 { diagnostic = 0 }
+            else if projects.count > 1 { projects = coreProjects.isEmpty ? [] : [coreProjects] }
+            else if baseline == 1 { baseline = 0 }
             else if cycles == 1 { cycles = 0 }
-            else if !writing.isEmpty { writing = [] }
-            else if taper == 1 { taper = 0 }
+            else if !projects.isEmpty { projects = [] }
+            else if wrapUp == 1 { wrapUp = 0 }
             else { break }
         }
 
@@ -139,7 +144,7 @@ enum PlanGenerator {
             let dp = deep.prefix(remaining)
             learn += dp.map { learnItem([$0], minutes: sessionMinutes) }
             remaining -= dp.count
-            learn += filler(count: remaining, minutes: sessionMinutes)
+            learn += filler(count: remaining, minutes: sessionMinutes, curriculum: curriculum)
             coveredCount = core.count + ext.count + dp.count
             if ext.isEmpty && !extended.isEmpty { depth = .core }
             else if ext.count < extended.count { depth = .standard }
@@ -148,36 +153,39 @@ enum PlanGenerator {
         }
         coveredCount += covered.intersection(Set(curriculum.learningModules.map(\.id))).count
 
-        // Late-phase units: practice-test cycles and writing.
+        // Late-phase units: checkpoint cycles and projects.
         var cycleUnits: [[PlanItem]] = (0..<cycles).map { i in
-            [PlanItem(kind: .fullTest, moduleIDs: ["test.full-pt"], title: "Practice test \(i + 1)",
-                      minutes: max(sessionMinutes, fullTestMinutes),
-                      priority: i == cycles - 1 ? Priority.lastFullTest : Priority.fullTest),
-             PlanItem(kind: .blindReview, moduleIDs: ["test.blind-review"], title: "Blind review: practice test \(i + 1)",
-                      minutes: max(sessionMinutes, 90), priority: Priority.blindReview)]
+            guard let checkpointModule else { return [] }
+            var unit = [PlanItem(kind: .checkpoint, moduleIDs: [checkpointModule.id], title: "\(checkpointModule.title) \(i + 1)",
+                                 minutes: max(sessionMinutes, checkpointModule.minutes),
+                                 priority: i == cycles - 1 ? Priority.lastCheckpoint : Priority.checkpoint)]
+            if let reviewModule {
+                unit.append(PlanItem(kind: .checkpointReview, moduleIDs: [reviewModule.id], title: "\(reviewModule.title) \(i + 1)",
+                                     minutes: max(sessionMinutes, reviewModule.minutes), priority: Priority.checkpointReview))
+            }
+            return unit
         }
-        let writingUnits: [[PlanItem]] = writing.map { ids in
-            let title = ids.count > 1 ? "Argumentative Writing: format + timed essay"
-                : curriculum.module(ids[0])?.title ?? "Argumentative Writing"
-            let minutes = ids.contains("aw.timed") ? max(sessionMinutes, 50) : sessionMinutes
-            return [PlanItem(kind: .writing, moduleIDs: ids, title: title, minutes: minutes,
-                             priority: ids == ["aw.structure"] ? Priority.extended : Priority.writingCore)]
+        let projectUnits: [[PlanItem]] = projects.map { modules in
+            let title = modules.count > 1 ? "\(modules[0].title) + \(modules.count - 1) more" : modules[0].title
+            return [PlanItem(kind: .project, moduleIDs: modules.map(\.id), title: title,
+                             minutes: max(sessionMinutes, modules.map(\.minutes).max() ?? 0),
+                             priority: modules.contains { $0.tier == .core } ? Priority.projectCore : Priority.extended)]
         }
         var units: [[PlanItem]] = []
         if let last = cycleUnits.popLast() {
-            units = cycleUnits + writingUnits + [last]
+            units = cycleUnits + projectUnits + [last]
         } else {
-            units = writingUnits
+            units = projectUnits
         }
 
-        // Assemble: diagnostic, core-first learning, then the rest of learning spread between late units, then taper.
+        // Assemble: baseline, core-first learning, then the rest of learning spread between late units, then wrap-up.
         var items: [PlanItem] = []
-        if diagnostic == 1 {
-            items.append(PlanItem(kind: .diagnostic, moduleIDs: ["test.full-pt"], title: "Diagnostic practice test",
-                                  minutes: max(sessionMinutes, fullTestMinutes), priority: Priority.diagnostic))
+        if baseline == 1, let checkpointModule {
+            items.append(PlanItem(kind: .baseline, moduleIDs: [checkpointModule.id], title: "Baseline: \(checkpointModule.title)",
+                                  minutes: max(sessionMinutes, checkpointModule.minutes), priority: Priority.baseline))
         }
         let coreSessions = depth == .condensed ? learn.count : core.count
-        let lead = min(learn.count, max(coreSessions, n / 2 - diagnostic))
+        let lead = min(learn.count, max(coreSessions, n / 2 - baseline))
         items += learn.prefix(lead)
         let rest = Array(learn.dropFirst(lead))
         if units.isEmpty {
@@ -191,10 +199,10 @@ enum PlanGenerator {
                 items += unit
             }
         }
-        if taper == 1 {
-            items.append(PlanItem(kind: .taper, moduleIDs: ["test.taper", "test.logistics"],
-                                  title: "Final taper and test-day prep", minutes: min(sessionMinutes, 45),
-                                  priority: Priority.taper))
+        if wrapUp == 1 {
+            items.append(PlanItem(kind: .wrapUp, moduleIDs: curriculum.modules(role: .wrapUp).map(\.id),
+                                  title: "Final review and preparation", minutes: min(sessionMinutes, 45),
+                                  priority: Priority.wrapUp))
         }
         return PlanPreview(slots: [], items: items, depth: depth,
                            coveredModules: min(coveredCount, total), totalModules: total)
@@ -213,20 +221,28 @@ enum PlanGenerator {
         return PlanItem(kind: .learn, moduleIDs: modules.map(\.id), title: title, minutes: minutes, priority: priority)
     }
 
-    /// Repeating practice once every module is scheduled: timed sets weighted toward LR, plus adaptive reviews
+    /// Repeating work once every module is scheduled: practice drills shared out by section weight, plus adaptive reviews
     /// whose topic is picked from the user's weakest area when the session comes up.
-    static func filler(count: Int, minutes: Int) -> [PlanItem] {
-        let pattern: [PlanItem] = [
-            PlanItem(kind: .practiceSet, moduleIDs: ["lr.timed-sets"], title: "Timed LR set", minutes: minutes, priority: Priority.filler),
-            PlanItem(kind: .review, moduleIDs: [], title: "Targeted review: weakest topic", minutes: minutes, priority: Priority.filler),
-            PlanItem(kind: .practiceSet, moduleIDs: ["rc.timed-sets"], title: "Timed RC set", minutes: minutes, priority: Priority.filler),
-            PlanItem(kind: .practiceSet, moduleIDs: ["lr.timed-sets"], title: "Timed LR set", minutes: minutes, priority: Priority.filler),
-            PlanItem(kind: .review, moduleIDs: [], title: "Targeted review: weakest topic", minutes: minutes, priority: Priority.filler)
-        ]
-        return (0..<max(0, count)).map { pattern[$0 % pattern.count] }
+    static func filler(count: Int, minutes: Int, curriculum: Curriculum) -> [PlanItem] {
+        let drills = curriculum.sections.filter { $0.weight > 0 }
+            .compactMap { s in curriculum.practiceModule(in: s.id).map { (module: $0, weight: s.weight) } }
+        var picked = Array(repeating: 0, count: drills.count)
+        return (0..<max(0, count)).map { i in
+            // Two of every five sessions are adaptive reviews; all of them are if there are no drills.
+            let next = drills.indices.min { Double(picked[$0]) / drills[$0].weight < Double(picked[$1]) / drills[$1].weight }
+            guard let next, i % 5 != 1, i % 5 != 4 else {
+                return PlanItem(kind: .review, moduleIDs: [], title: "Targeted review: weakest topic",
+                                minutes: minutes, priority: Priority.filler)
+            }
+            picked[next] += 1
+            let module = drills[next].module
+            return PlanItem(kind: .practiceSet, moduleIDs: [module.id], title: module.title,
+                            minutes: minutes, priority: Priority.filler)
+        }
     }
 
-    /// Orders modules so sections alternate in proportion to their exam weight (about 2 LR : 1 RC).
+    /// Orders modules so sections alternate in proportion to their weight, so a 0.6 section gets about twice
+    /// the sessions of a 0.3 one.
     /// Within a section, curriculum order is kept, so prerequisites come first.
     static func interleave(_ modules: [StudyModule], _ curriculum: Curriculum) -> [StudyModule] {
         var queues: [String: [StudyModule]] = [:]
@@ -235,7 +251,7 @@ enum PlanGenerator {
             if queues[m.sectionID] == nil { order.append(m.sectionID) }
             queues[m.sectionID, default: []].append(m)
         }
-        let weight = { (id: String) in curriculum.section(id)?.examWeight ?? 0 }
+        let weight = { (id: String) in curriculum.section(id)?.weight ?? 0 }
         let weighted = order.filter { weight($0) > 0 }
         var picked: [String: Int] = [:]
         var result: [StudyModule] = []
@@ -261,7 +277,7 @@ enum PlanGenerator {
         // Allocate sessions to sections: at least one each while possible, rest by largest remainder.
         var alloc: [String: Int] = [:]
         if sessions < order.count {
-            let ranked = order.sorted { (curriculum.section($0)?.examWeight ?? 0) > (curriculum.section($1)?.examWeight ?? 0) }
+            let ranked = order.sorted { (curriculum.section($0)?.weight ?? 0) > (curriculum.section($1)?.weight ?? 0) }
             for id in ranked.prefix(sessions) { alloc[id] = 1 }
             // Sections without a session are folded into the last allocated one.
             let leftovers = ranked.dropFirst(sessions).flatMap { bySection[$0] ?? [] }
@@ -295,7 +311,7 @@ enum PlanGenerator {
         // Interleave the section groups by weight.
         var result: [PlanItem] = []
         var picked: [String: Int] = [:]
-        let weight = { (id: String) in max(curriculum.section(id)?.examWeight ?? 0, 0.01) }
+        let weight = { (id: String) in max(curriculum.section(id)?.weight ?? 0, 0.01) }
         while order.contains(where: { !(perSection[$0] ?? []).isEmpty }) {
             let next = order.filter { !(perSection[$0] ?? []).isEmpty }
                 .min { Double(picked[$0, default: 0]) / weight($0) < Double(picked[$1, default: 0]) / weight($1) }!
@@ -322,7 +338,7 @@ enum PlanGenerator {
     }
 
     /// Fits `entries` (in order) into `slotCount` slots. When there are too many, it drops the lowest-priority
-    /// optional sessions first (latest first), then combines adjacent core learning sessions. The taper is never dropped.
+    /// optional sessions first (latest first), then combines adjacent core learning sessions. The wrap-up is never dropped.
     static func reflow(_ entries: [ReflowEntry], slotCount: Int) -> ReflowResult {
         var list = entries
         var dropped: [UUID] = []

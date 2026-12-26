@@ -90,10 +90,10 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                                                          body: "Tap Studied or Skip so I can keep your plan on track. Skipping moves it to your next session.")))
             }
             if let lastCall = nextMorning(after: m.endDate), lastCall > now {
-                let days = daysToTest(from: lastCall)
+                let days = daysToGoal(from: lastCall)
                 requests.append(request("m-\(key)-lastcall", at: lastCall,
                                         content: content(for: m, title: "\(m.title) is still open",
-                                                         body: "Your plan is waiting on this one\(days.map { ", and test day is \($0) days away" } ?? ""). Report it and I'll adjust the rest.")))
+                                                         body: "Your plan is waiting on this one\(days.map { ", and \(Curriculum.shared.goal.dayTitle.lowercased()) is \($0) days away" } ?? ""). Report it and I'll adjust the rest.")))
             }
         }
         for r in requests.prefix(budget) { try? await center.add(r) }
@@ -133,12 +133,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 
     @MainActor
     private func focusLine(_ m: Milestone) -> String {
-        if let module = m.modules.first, m.kind != .fullTest, m.kind != .diagnostic { return module.summary }
-        switch m.kind {
-        case .fullTest, .diagnostic: return "Full timed PrepTest in LawHub. Clear the time and silence your phone."
-        case .review where m.moduleIDs.isEmpty: return "I'll pick your weakest topic."
-        default: return ""
-        }
+        if let module = m.modules.first { return module.summary }
+        return m.kind == .review ? "I'll pick your weakest topic." : ""
     }
 
     @MainActor
@@ -160,7 +156,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let week = PlanEngine.planned(context).filter { $0.date >= weekStart && $0.date < weekEnd }
         guard !week.isEmpty else { return nil }
         let c = UNMutableNotificationContent()
-        c.title = "Your LSAT week: \(week.count) session\(week.count == 1 ? "" : "s")"
+        c.title = "Your study week: \(week.count) session\(week.count == 1 ? "" : "s")"
         var body = week.prefix(3).map(\.title).joined(separator: ", ")
         if week.count > 3 { body += " and more." }
         if let rec = Recommender.recommend(PlanEngine.snapshot(context)), let section = Curriculum.shared.section(rec.sectionID),
@@ -188,9 +184,9 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                                   matchingPolicy: .nextTime)
     }
 
-    private func daysToTest(from date: Date) -> Int? {
-        guard let test = PlanSettings.load()?.testDate else { return nil }
-        return Calendar.current.dateComponents([.day], from: date, to: test).day
+    private func daysToGoal(from date: Date) -> Int? {
+        guard let goal = PlanSettings.load()?.goalDate else { return nil }
+        return Calendar.current.dateComponents([.day], from: date, to: goal).day
     }
 
     // MARK: Delegate

@@ -63,13 +63,13 @@ struct TodayView: View {
     private var header: some View {
         let total = milestones.filter { !$0.isExtra && $0.status != .dropped }.count
         let done = milestones.filter { !$0.isExtra && $0.status == .completed }.count
-        let days = settings.map { max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: $0.testDate)).day ?? 0) }
+        let days = settings.map { max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: $0.goalDate)).day ?? 0) }
         return HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(greeting).font(.largeTitle.bold())
                 if let days, let s = settings {
-                    Text(days == 0 ? "Test day. You've got this." :
-                            "\(days) day\(days == 1 ? "" : "s") to your LSAT · \(s.testDate.formatted(.dateTime.month(.abbreviated).day()))")
+                    Text(days == 0 ? "\(Curriculum.shared.goal.dayTitle). You've got this." :
+                            "\(days) day\(days == 1 ? "" : "s") to \(Curriculum.shared.goal.name) · \(s.goalDate.formatted(.dateTime.month(.abbreviated).day()))")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 let streak = StudyStreak.count(milestones)
@@ -147,8 +147,8 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(settings == nil ? "No plan yet" : "Nothing left on your plan", systemImage: "flag.checkered")
                 .font(.headline)
-            Text(settings == nil ? "Set your test date and schedule to build a plan."
-                 : "You've worked through every session. Use \"Study something extra\" or rebuild the plan for a new test date.")
+            Text(settings == nil ? "Set your goal date and schedule to build a plan."
+                 : "You've worked through every session. Use \"Study something extra\" or rebuild the plan for a new goal date.")
                 .foregroundStyle(.secondary)
             Button("Plan settings") { router.tab = .plan }.buttonStyle(.borderedProminent)
         }
@@ -221,6 +221,13 @@ struct HeroCard: View {
             }
             if let module = milestone.modules.first {
                 Text(module.drill).font(.callout).opacity(0.92).fixedSize(horizontal: false, vertical: true)
+                if let first = module.resources?.first, let link = first.link {
+                    Link(destination: link) {
+                        Label("Start with: \(first.title)", systemImage: first.kind.symbol)
+                            .font(.callout.weight(.semibold)).underline().multilineTextAlignment(.leading)
+                    }
+                    .foregroundStyle(.white)
+                }
             } else if milestone.kind == .review {
                 Text("I'll pick your weakest topic for this one.").font(.callout).opacity(0.92)
             }
@@ -397,7 +404,7 @@ struct SectionConfidenceCard: View {
         let averages = Recommender.sectionAverages(Dictionary(progress.map { ($0.moduleID, $0.confidence) }, uniquingKeysWith: { a, _ in a }))
         VStack(alignment: .leading, spacing: 12) {
             Text("Confidence by section").font(.headline)
-            ForEach(Curriculum.shared.sections.filter { $0.examWeight > 0 }) { section in
+            ForEach(Curriculum.shared.sections.filter { $0.weight > 0 }) { section in
                 let avg = averages[section.id]
                 HStack(spacing: 10) {
                     SectionBadge(sectionID: section.id, size: 28)

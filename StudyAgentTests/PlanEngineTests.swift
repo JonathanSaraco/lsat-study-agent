@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import LSATStudyAgent
+@testable import StudyAgent
 
 /// Exercises skip, rating and review insertion against an in-memory store.
 @MainActor
@@ -10,7 +10,7 @@ struct PlanEngineTests {
     private let cal = Calendar.current
 
     init() {
-        AppPrefs.store = UserDefaults(suiteName: "LSATStudyAgentTests")!
+        AppPrefs.store = UserDefaults(suiteName: "StudyAgentTests")!
         PlanCoordinator.sideEffectsEnabled = false
     }
 
@@ -18,7 +18,7 @@ struct PlanEngineTests {
         let container = Persistence.inMemory()
         let context = ModelContext(container)
         let now = cal.date(from: DateComponents(year: 2027, month: 3, day: 1, hour: 6))!   // a Monday
-        let settings = PlanSettings(testDate: cal.date(byAdding: .day, value: days, to: now)!, startDate: now,
+        let settings = PlanSettings(goalDate: cal.date(byAdding: .day, value: days, to: now)!, startDate: now,
                                     frequency: .daily, weekdays: Set(1...7), startMinutes: 19 * 60, sessionMinutes: 60)
         AppPrefs.store.set(false, forKey: PrefKey.autoReview)
         PlanEngine.createPlan(settings, context: context, now: now)
@@ -29,7 +29,7 @@ struct PlanEngineTests {
         let (context, settings, now) = setUp()
         let planned = PlanEngine.planned(context)
         #expect(planned.count == PlanGenerator.slots(for: settings, now: now).count)
-        #expect(planned.last?.kind == .taper)
+        #expect(planned.last?.kind == .wrapUp)
     }
 
     @Test func skipMovesMilestoneToNextSlotAndShiftsTheRest() {
@@ -43,11 +43,25 @@ struct PlanEngineTests {
         #expect(first.date == originalDates[1])          // moved to the next slot
         #expect(second.date == originalDates[2])         // everything after shifted one slot
         #expect(after.first?.id == first.id)             // order is preserved
-        #expect(after.last?.kind == .taper)              // taper still last
+        #expect(after.last?.kind == .wrapUp)              // wrap-up still last
         // One more item than slots, so exactly one optional session was trimmed.
         #expect(after.count == before.count - 1)
         let skips = try! context.fetch(FetchDescriptor<SkipRecord>())
         #expect(skips.count == 1 && skips[0].reason == "Too tired")
+        // The log keeps the date it was skipped from, not the one it moved to.
+        #expect(skips.first?.scheduledFor == originalDates[0])
+        #expect(skips.first?.movedTo == originalDates[1])
+    }
+
+    @Test func calendarCleanupReachesPastTheCurrentPlan() {
+        let (context, _, now) = setUp(days: 90)
+        let oldPlanEnd = PlanEngine.planned(context).last!.endDate
+        // After a reset there is no plan, and a new plan can be shorter than the old one.
+        #expect(CalendarSync.searchEnd(lastSessionEnd: nil, now: now) > oldPlanEnd)
+        #expect(CalendarSync.searchEnd(lastSessionEnd: now.addingTimeInterval(7 * 86_400), now: now) > oldPlanEnd)
+        // A plan that runs further than the default window is still covered.
+        let distant = now.addingTimeInterval(4 * 366 * 86_400)
+        #expect(CalendarSync.searchEnd(lastSessionEnd: distant, now: now) > distant)
     }
 
     @Test func ratingRecordsModuleConfidence() {

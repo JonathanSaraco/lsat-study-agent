@@ -16,7 +16,7 @@ struct OpenAICompatibleProvider: LLMProvider {
     static let presets: [Preset] = [
         .init(id: "ollama", name: "Ollama (local, free)", baseURL: "http://localhost:11434/v1", model: "llama3.2",
               needsKey: false,
-              note: "Runs on your Mac at no cost and nothing leaves your machine. Install Ollama, then run `ollama pull llama3.2`. On iPhone, set the URL to your Mac's local address. Quality is well below Claude on hard LR questions."),
+              note: "Runs on your Mac at no cost and nothing leaves your machine. Install Ollama, then run `ollama pull llama3.2`. On iPhone, set the URL to your Mac's local address. Quality is well below Claude on hard questions."),
         .init(id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
               model: "gemini-2.5-flash", needsKey: true,
               note: "Low-cost hosted models. Get a key from Google AI Studio and check its current pricing and free-tier limits."),
