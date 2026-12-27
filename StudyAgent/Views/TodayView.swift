@@ -195,7 +195,6 @@ struct HeroCard: View {
     let milestone: Milestone
     /// The session already happened and is waiting for "did you study it?".
     var checkIn = false
-    @Environment(\.modelContext) private var context
     @Environment(AppRouter.self) private var router
 
     private var isNow: Bool { milestone.date <= Date().addingTimeInterval(30 * 60) }
@@ -233,7 +232,6 @@ struct HeroCard: View {
             }
             HStack(spacing: 10) {
                 Button {
-                    PlanEngine.markStudied(milestone, context: context)
                     router.ratingMilestoneID = milestone.id
                 } label: {
                     Label("Studied", systemImage: "checkmark")

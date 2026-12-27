@@ -36,7 +36,14 @@ struct MilestoneRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .contextMenu { if milestone.status == .planned && !milestone.isExtra { actions } }
+        .contextMenu {
+            if milestone.status == .planned && !milestone.isExtra { actions }
+            if milestone.status == .completed && !milestone.isExtra {
+                Button("Mark as not studied", systemImage: "arrow.uturn.backward") {
+                    PlanEngine.markNotStudied(milestone, context: context)
+                }
+            }
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if milestone.status == .planned && !milestone.isExtra {
                 Button { router.skipMilestoneID = milestone.id } label: { Label("Skip", systemImage: "forward.fill") }
@@ -72,13 +79,14 @@ struct MilestoneRow: View {
     }
 
     private func studied() {
-        PlanEngine.markStudied(milestone, context: context)
         router.ratingMilestoneID = milestone.id
     }
 }
 
 // MARK: - Rate sheet
 
+/// Confirms a session was studied and rates it. A planned session is only completed by Save or "Rate later",
+/// so closing the sheet leaves it on the plan.
 struct RateSheet: View {
     let milestone: Milestone
     @Environment(\.modelContext) private var context
@@ -108,14 +116,26 @@ struct RateSheet: View {
             .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
             Button {
-                if let picked { PlanEngine.rate(milestone, confidence: picked, context: context) }
+                if let picked {
+                    PlanEngine.markStudied(milestone, context: context)   // no-op if already completed
+                    PlanEngine.rate(milestone, confidence: picked, context: context)
+                }
                 dismiss()
             } label: {
                 Text("Save").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .buttonStyle(.borderedProminent)
             .disabled(picked == nil)
-            Button("Later") { dismiss() }.buttonStyle(.borderless).foregroundStyle(.secondary)
+            HStack(spacing: 24) {
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                if milestone.status == .planned {
+                    Button("Mark studied, rate later") {
+                        PlanEngine.markStudied(milestone, context: context)
+                        dismiss()
+                    }
+                }
+            }
+            .buttonStyle(.borderless).foregroundStyle(.secondary)
         }
         .padding(24)
         .frame(maxWidth: 520)
@@ -203,7 +223,6 @@ struct MilestoneDetailView: View {
                 if milestone.status == .planned && !milestone.isExtra {
                     HStack {
                         Button {
-                            PlanEngine.markStudied(milestone, context: context)
                             dismiss()
                             router.ratingMilestoneID = milestone.id
                         } label: { Label("Studied", systemImage: "checkmark").frame(maxWidth: .infinity).foregroundStyle(.white) }
@@ -215,6 +234,16 @@ struct MilestoneDetailView: View {
                             .buttonStyle(.bordered)
                     }
                     .controlSize(.large)
+                }
+                if milestone.status == .completed && !milestone.isExtra {
+                    HStack {
+                        Label("Studied", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Spacer()
+                        Button("Mark as not studied", systemImage: "arrow.uturn.backward") {
+                            PlanEngine.markNotStudied(milestone, context: context)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
                 if milestone.kind == .review && milestone.modules.isEmpty {
                     Text("A targeted review. The app picks your weakest topic shortly before the session.")

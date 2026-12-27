@@ -19,9 +19,19 @@ struct MenuBarView: View {
                 Text("How confident do you feel?").font(.headline)
                 Text(m.title).font(.subheadline).foregroundStyle(.secondary)
                 ConfidencePicker(selected: nil) { level in
+                    PlanEngine.markStudied(m, context: context)
                     PlanEngine.rate(m, confidence: level, context: context)
                     rating = nil
                 }
+                HStack {
+                    Button("Cancel") { rating = nil }
+                    Spacer()
+                    Button("Mark studied, rate later") {
+                        PlanEngine.markStudied(m, context: context)
+                        rating = nil
+                    }
+                }
+                .buttonStyle(.borderless)
             } else {
                 if let m = overdue.first {
                     card(m, label: "Did you study this?")
@@ -62,7 +72,6 @@ struct MenuBarView: View {
             }
             HStack {
                 Button {
-                    PlanEngine.markStudied(m, context: context)
                     rating = m
                 } label: { Label("Studied", systemImage: "checkmark").frame(maxWidth: .infinity).foregroundStyle(.white) }
                     .buttonStyle(.borderedProminent).tint(.green)

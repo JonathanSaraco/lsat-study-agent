@@ -76,6 +76,29 @@ enum PlanEngine {
         PlanCoordinator.changed(context)
     }
 
+    /// Undoes `markStudied`: the session goes back on the plan at its original time and its rating is taken back.
+    /// A session in the past then asks for a check-in again, where it can be skipped to the next slot.
+    static func markNotStudied(_ milestone: Milestone, context: ModelContext) {
+        guard milestone.status == .completed, !milestone.isExtra else { return }
+        if let rating = milestone.confidence {
+            let others = milestones(context).filter { $0.id != milestone.id && $0.status == .completed && $0.confidence != nil }
+            for p in progress(context) where milestone.moduleIDs.contains(p.moduleID) {
+                if let i = p.history.lastIndex(of: rating) { p.history.remove(at: i) }
+                guard let latest = p.history.last else { context.delete(p); continue }
+                p.confidence = latest
+                p.timesStudied = max(1, p.timesStudied - 1)
+                if let date = others.filter({ $0.moduleIDs.contains(p.moduleID) }).compactMap(\.completedAt).max() {
+                    p.lastStudied = date
+                }
+            }
+        }
+        milestone.status = .planned
+        milestone.completedAt = nil
+        milestone.confidence = nil
+        try? context.save()
+        PlanCoordinator.changed(context)
+    }
+
     /// Records how confident the user feels. Shaky or lost topics get a spaced review a few sessions later.
     static func rate(_ milestone: Milestone, confidence: Confidence, context: ModelContext, now: Date = Date()) {
         milestone.confidence = confidence.rawValue

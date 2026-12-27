@@ -74,6 +74,33 @@ struct PlanEngineTests {
         #expect(progress.allSatisfy { $0.confidence == 2 })
     }
 
+    @Test func markNotStudiedPutsTheSessionBack() {
+        let (context, _, _) = setUp()
+        let m = PlanEngine.planned(context).first { $0.kind == .learn }!
+        let date = m.date, count = PlanEngine.planned(context).count
+        PlanEngine.markStudied(m, context: context)
+        PlanEngine.rate(m, confidence: .shaky, context: context)
+        PlanEngine.markNotStudied(m, context: context)
+        #expect(m.status == .planned && m.completedAt == nil && m.confidence == nil)
+        #expect(m.date == date)
+        #expect(PlanEngine.planned(context).count == count)
+        #expect(PlanEngine.progress(context).isEmpty)
+    }
+
+    @Test func markNotStudiedKeepsEarlierRatings() {
+        let (context, _, now) = setUp()
+        let m = PlanEngine.planned(context).first { $0.kind == .learn }!
+        let id = m.moduleIDs[0]
+        PlanEngine.logExtra(moduleID: id, confidence: .solid, minutes: 30, context: context, now: now)
+        PlanEngine.markStudied(m, context: context)
+        PlanEngine.rate(m, confidence: .shaky, context: context)
+        PlanEngine.markNotStudied(m, context: context)
+        let p = PlanEngine.progress(context).first { $0.moduleID == id }
+        #expect(p?.confidence == Confidence.solid.rawValue)
+        #expect(p?.timesStudied == 1)
+        #expect(p?.lastStudied == now)
+    }
+
     @Test func shakyRatingAddsSpacedReview() {
         let (context, _, now) = setUp(days: 40)
         let m = PlanEngine.planned(context).first { $0.kind == .learn }!
