@@ -8,8 +8,8 @@ It builds a plan backwards from your goal date, puts it on Apple Calendar, and r
 
 The app has no subject built into its code. Everything comes from a curriculum file: topics, their weight, practice, projects, checkpoints and the goal itself.
 
-- The bundled curriculum is **AI Engineering**: model fundamentals, agents and evaluation, distributed systems, and coding interviews.
-- An **LSAT** curriculum is in [`curricula/LSAT.json`](curricula/LSAT.json). Import it from Settings to use it.
+- Two subjects come with the app: **AI Engineering** (model fundamentals, agents and evaluation, distributed systems, and coding interviews) and the **LSAT** ([`curricula/LSAT.json`](curricula/LSAT.json)).
+- Pick one during setup, or switch later in **Settings → Curriculum**. Switching starts a new plan and deletes the old one's history.
 - Each topic lists what to learn it from: specific videos, articles, book chapters and practice, with links.
 - To study something else, import a JSON file in **Settings → Import a curriculum…**. The format is in [`docs/CURRICULUM_FORMAT.md`](docs/CURRICULUM_FORMAT.md).
 

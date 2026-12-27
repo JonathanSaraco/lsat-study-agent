@@ -47,7 +47,6 @@ enum Fixture {
     static let topicsOnly = curriculum([section("bread", weight: 1, topics("bread", "core", .core, count: 4))])
 }
 
-private final class TestBundleToken {}
 
 struct CurriculumTests {
     @Test func bundledCurriculumIsUsable() throws {
@@ -56,8 +55,12 @@ struct CurriculumTests {
         #expect(c.learningModules.count > 20)
     }
 
+    @Test func everyBundledCurriculumCanBeChosen() {
+        #expect(Curriculum.choices.map(\.id).starts(with: Curriculum.bundledIDs))
+    }
+
     @Test func lsatCurriculumIsUsable() throws {
-        let c = try Self.lsat()
+        let c = try Curriculum.loadBundled("LSAT")
         #expect(c.name == "LSAT")
         #expect(c.learningModules.count == 50)
         #expect(c.module(role: .checkpoint) != nil && c.practiceModule(in: "lr") != nil && c.practiceModule(in: "rc") != nil)
@@ -65,7 +68,7 @@ struct CurriculumTests {
 
     /// A topic with nothing to learn it from is just a list of terms.
     @Test func everyTopicLinksToSomethingToLearnFrom() throws {
-        for c in [try Curriculum.loadBundled(), try Self.lsat()] {
+        for c in [try Curriculum.loadBundled(), try Curriculum.loadBundled("LSAT")] {
             for m in c.learningModules {
                 #expect(m.resources?.contains { $0.link != nil } == true, "\(c.name): \(m.id) has no link")
             }
@@ -78,12 +81,6 @@ struct CurriculumTests {
             m.resources = [LearningResource(kind: .read, title: "Bad", url: bad)]
             #expect(!Fixture.curriculum([Fixture.section("a", weight: 1, [m])]).problems().isEmpty)
         }
-    }
-
-    /// Bundled with the tests only, not the app.
-    private static func lsat() throws -> Curriculum {
-        let url = try #require(Bundle(for: TestBundleToken.self).url(forResource: "LSAT", withExtension: "json"))
-        return try Curriculum.decode(Data(contentsOf: url))
     }
 
     @Test func survivesEncodingAndDecoding() throws {

@@ -13,7 +13,10 @@ targets:
   StudyAgent:
     type: application
     supportedDestinations: [iOS, macOS]
-    sources: [StudyAgent]
+    sources:
+      - StudyAgent
+      - path: curricula
+        buildPhase: resources
     info:
       path: StudyAgent/Info.plist
       properties:
@@ -48,8 +51,6 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - StudyAgentTests
-      - path: curricula
-        buildPhase: resources
     dependencies:
       - target: StudyAgent
     settings:

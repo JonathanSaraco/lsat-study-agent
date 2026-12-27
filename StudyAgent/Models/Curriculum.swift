@@ -2,7 +2,8 @@ import Foundation
 import SwiftUI
 
 /// Everything the app knows about a subject. The code has no subject built in: swap this file and the planner,
-/// guide, tutor and calendar follow. `Curriculum.json` is the bundled default, and Settings can import another.
+/// guide, tutor and calendar follow. `Curriculum.json` is the default, `curricula/` holds the others that ship
+/// with the app, and Settings can import more.
 /// The format is documented in `docs/CURRICULUM_FORMAT.md`.
 struct Curriculum: Codable {
     var version: Int
@@ -64,20 +65,44 @@ struct Curriculum: Codable {
 // MARK: - Loading, importing and checking
 
 extension Curriculum {
-    /// The active curriculum: an imported one if there is one, otherwise the bundled default.
-    /// Written only from the main thread, by `install` and `restoreBundled`.
+    /// The active curriculum: the one chosen in setup or Settings, otherwise the first bundled one.
+    /// Written only from the main thread, by `install` and `select`.
     nonisolated(unsafe) private(set) static var shared: Curriculum = {
-        if let data = try? Data(contentsOf: importedURL), let imported = try? decode(data) { return imported }
+        if let choice = choices.first(where: { $0.id == selectedID }) { return choice.curriculum }
         do { return try loadBundled() } catch { fatalError("Curriculum.json failed to load: \(error)") }
     }()
 
+    /// A curriculum the user can pick: one that comes with the app, or the last one they imported.
+    struct Choice: Identifiable {
+        let id: String
+        let curriculum: Curriculum
+    }
+
+    /// File names of the curricula that come with the app. The first is the default.
+    static let bundledIDs = ["Curriculum", "LSAT"]
+    private static let importedID = "imported"
+    private static let selectionKey = "selectedCurriculum"
+
+    private static let bundled: [Choice] = bundledIDs.compactMap { id in
+        (try? loadBundled(id)).map { Choice(id: id, curriculum: $0) }
+    }
+
+    static var choices: [Choice] {
+        guard let data = try? Data(contentsOf: importedURL), let imported = try? decode(data) else { return bundled }
+        return bundled + [Choice(id: importedID, curriculum: imported)]
+    }
+
+    static var selectedID: String {
+        if let id = AppPrefs.store.string(forKey: selectionKey) { return id }
+        // Before there was a choice, an imported file was always the active one.
+        return FileManager.default.fileExists(atPath: importedURL.path) ? importedID : bundledIDs[0]
+    }
+
     private static var importedURL: URL { URL.applicationSupportDirectory.appending(path: "ImportedCurriculum.json") }
 
-    static var isImported: Bool { FileManager.default.fileExists(atPath: importedURL.path) }
-
-    static func loadBundled(bundle: Bundle = .main) throws -> Curriculum {
+    static func loadBundled(_ id: String = bundledIDs[0], bundle: Bundle = .main) throws -> Curriculum {
         let bundles = [bundle, Bundle(for: BundleToken.self)]
-        guard let url = bundles.lazy.compactMap({ $0.url(forResource: "Curriculum", withExtension: "json") }).first else {
+        guard let url = bundles.lazy.compactMap({ $0.url(forResource: id, withExtension: "json") }).first else {
             throw CocoaError(.fileNoSuchFile)
         }
         return try decode(Data(contentsOf: url))
@@ -98,17 +123,17 @@ extension Curriculum {
         return try decode(Data(contentsOf: url))
     }
 
-    /// Makes `curriculum` the active one. The caller resets the plan, because module IDs won't match.
+    /// Saves an imported curriculum, replacing any earlier import, and makes it the active one.
     static func install(_ curriculum: Curriculum) throws {
         try FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
         try JSONEncoder().encode(curriculum).write(to: importedURL, options: .atomic)
-        shared = curriculum
+        select(Choice(id: importedID, curriculum: curriculum))
     }
 
-    static func restoreBundled() throws {
-        let bundled = try loadBundled()
-        if isImported { try FileManager.default.removeItem(at: importedURL) }
-        shared = bundled
+    /// Makes `choice` the active curriculum. The caller resets any existing plan, because module IDs won't match.
+    static func select(_ choice: Choice) {
+        AppPrefs.store.set(choice.id, forKey: selectionKey)
+        shared = choice.curriculum
     }
 
     /// Mistakes that would break planning, in words the person editing the file can act on.

@@ -1,6 +1,6 @@
 # Curriculum format
 
-A curriculum is one JSON file. The bundled one is [`StudyAgent/Resources/Curriculum.json`](../StudyAgent/Resources/Curriculum.json). To study something else, write a file in this format and choose **Settings → Import a curriculum…**. The app checks it first and tells you what's wrong if it can't be used. Switching starts a new plan and deletes the old one's history.
+A curriculum is one JSON file. Two come with the app: [`Curriculum.json`](../StudyAgent/Resources/Curriculum.json) (AI Engineering) and [`LSAT.json`](../curricula/LSAT.json). To study something else, write a file in this format and choose **Settings → Import a curriculum…**. The app checks it first and tells you what's wrong if it can't be used. Switching starts a new plan and deletes the old one's history.
 
 ## Smallest useful file
 

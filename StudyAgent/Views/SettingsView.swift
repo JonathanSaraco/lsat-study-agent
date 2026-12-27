@@ -19,7 +19,7 @@ struct SettingsView: View {
     @State private var confirmRemoveCalendar = false
     @State private var confirmReset = false
     @State private var importing = false
-    @State private var confirmBuiltIn = false
+    @State private var switchingTo: Curriculum.Choice?
 
     var body: some View {
         Form {
@@ -77,16 +77,18 @@ struct SettingsView: View {
             }
 
             Section {
-                LabeledContent("Studying", value: Curriculum.shared.name)
+                let choices = Curriculum.choices
+                Picker("Studying", selection: Binding(
+                    get: { Curriculum.selectedID },
+                    set: { id in if id != Curriculum.selectedID { switchingTo = choices.first { $0.id == id } } })) {
+                    ForEach(choices) { Text($0.curriculum.name).tag($0.id) }
+                }
                 LabeledContent("Version", value: "v\(Curriculum.shared.version) · reviewed \(Curriculum.shared.lastReviewed)")
                 Button { importing = true } label: { Label("Import a curriculum…", systemImage: "square.and.arrow.down") }
-                if Curriculum.isImported {
-                    Button { confirmBuiltIn = true } label: { Label("Use the built-in curriculum", systemImage: "arrow.uturn.backward") }
-                }
             } header: {
                 Text("Curriculum")
             } footer: {
-                Text("Study any subject by importing a curriculum file (JSON). Switching starts a new plan.")
+                Text("Pick a subject, or study any other by importing a curriculum file (JSON). Switching starts a new plan.")
             }
 
             Section("About") {
@@ -133,7 +135,7 @@ struct SettingsView: View {
                 CalendarSync.shared.removeStudyCalendar(context)
             }
         } message: { Text("This deletes the calendar and all its events from every device. Your plan in the app is not affected.") }
-        .modifier(CurriculumSwitcher(importing: $importing, confirmBuiltIn: $confirmBuiltIn, onSwitched: reset))
+        .modifier(CurriculumSwitcher(importing: $importing, switchingTo: $switchingTo, onSwitched: reset))
         .confirmationDialog("Reset everything?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Delete plan, history and tutor chats", role: .destructive) { reset() }
         } message: { Text("This can't be undone. API keys stay in your Keychain.") }
@@ -154,12 +156,13 @@ struct SettingsView: View {
 /// Picks, checks and confirms a new curriculum. The plan is only reset once the new file is in place.
 private struct CurriculumSwitcher: ViewModifier {
     @Binding var importing: Bool
-    @Binding var confirmBuiltIn: Bool
+    @Binding var switchingTo: Curriculum.Choice?
     var onSwitched: () -> Void
     @State private var pending: Curriculum?
     @State private var error: String?
 
     private var pendingShown: Binding<Bool> { Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }) }
+    private var switchShown: Binding<Bool> { Binding(get: { switchingTo != nil }, set: { if !$0 { switchingTo = nil } }) }
     private var errorShown: Binding<Bool> { Binding(get: { error != nil }, set: { if !$0 { error = nil } }) }
 
     func body(content: Content) -> some View {
@@ -174,9 +177,10 @@ private struct CurriculumSwitcher: ViewModifier {
                                 titleVisibility: .visible, presenting: pending) { curriculum in
                 Button("Switch and start a new plan", role: .destructive) { change { try Curriculum.install(curriculum) } }
             } message: { _ in Text("This deletes your current plan, history and tutor chats.") }
-            .confirmationDialog("Go back to the built-in curriculum?", isPresented: $confirmBuiltIn, titleVisibility: .visible) {
-                Button("Switch and start a new plan", role: .destructive) { change { try Curriculum.restoreBundled() } }
-            } message: { Text("This deletes your current plan, history and tutor chats.") }
+            .confirmationDialog("Switch to \(switchingTo?.curriculum.name ?? "this curriculum")?", isPresented: switchShown,
+                                titleVisibility: .visible, presenting: switchingTo) { choice in
+                Button("Switch and start a new plan", role: .destructive) { change { Curriculum.select(choice) } }
+            } message: { _ in Text("This deletes your current plan, history and tutor chats.") }
     }
 
     private func change(_ action: () throws -> Void) {

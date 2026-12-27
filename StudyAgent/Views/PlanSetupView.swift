@@ -28,7 +28,7 @@ struct OnboardingView: View {
                     Text("Learn anything,\nplanned backwards\nfrom your goal.")
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Pick a goal date and how often you can study. I'll break \(Curriculum.shared.name) into focused sessions, put them on your calendar, and keep you on track.")
+                    Text("Pick a subject, a goal date and how often you can study. I'll break it into focused sessions, put them on your calendar, and keep you on track.")
                         .font(.title3)
                         .opacity(0.85)
                         .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ struct PlanSetupView: View {
     @State private var customDate = false
     @State private var confirmRebuild = false
 
-    private let curriculum = Curriculum.shared
+    @State private var curriculum = Curriculum.shared
     private var goalDates: [GoalDate] { curriculum.goal.dates ?? [] }
 
     private var preview: PlanPreview {
@@ -84,6 +84,7 @@ struct PlanSetupView: View {
 
     var body: some View {
         Form {
+            if isOnboarding { subjectSection }
             goalDateSection
             scheduleSection
             previewSection
@@ -107,10 +108,33 @@ struct PlanSetupView: View {
         } message: {
             Text("Upcoming sessions are replaced. Completed sessions, ratings and skips are kept, and topics you've rated Solid or better aren't scheduled again.")
         }
-        .onAppear { customDate = !goalDates.contains { $0.value.map { Calendar.current.isDate($0, inSameDayAs: settings.goalDate) } ?? false } }
+        .onAppear { customDate = !goalDates.contains(where: isGoalDate) }
     }
 
     // MARK: Sections
+
+    /// Only during onboarding, when there is no plan to lose. Later, Settings switches subjects and resets the plan.
+    private var subjectSection: some View {
+        let choices = Curriculum.choices
+        return Section {
+            Picker("Subject", selection: Binding(
+                get: { Curriculum.selectedID },
+                set: { id in
+                    guard let choice = choices.first(where: { $0.id == id }) else { return }
+                    Curriculum.select(choice)
+                    curriculum = choice.curriculum
+                    settings.goalDate = PlanSettings.default.goalDate
+                    settings.startDate = min(settings.startDate, settings.goalDate)
+                    customDate = !goalDates.contains(where: isGoalDate)
+                })) {
+                ForEach(choices) { Text($0.curriculum.name).tag($0.id) }
+            }
+        } header: {
+            Text("What do you want to study?")
+        } footer: {
+            Text(curriculum.summary)
+        }
+    }
 
     private var goalDateSection: some View {
         Section {
@@ -131,7 +155,7 @@ struct PlanSetupView: View {
             }
             DatePicker("Start studying", selection: $settings.startDate, in: Calendar.current.startOfDay(for: Date())...settings.goalDate,
                        displayedComponents: .date)
-            LabeledContent("Studying", value: curriculum.name)
+            if !isOnboarding { LabeledContent("Studying", value: curriculum.name) }
         } header: {
             Text("When do you want to be ready?")
         } footer: {
